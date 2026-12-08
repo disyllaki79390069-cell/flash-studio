@@ -468,20 +468,17 @@ try{ const t = localStorage.getItem(KEY); if(t){ const d = JSON.parse(t); if(d &
 function save(){ DB.at = Date.now(); let j=''; try{ j = JSON.stringify(DB); localStorage.setItem(KEY, j); }catch(e){} cloudSave(); }
 /* sauvegarde en ligne (survit aux mises à jour du studio) */
 let CREF = null, cT = 0, cBusy = false, cAgain = false;
-function cloudSave(){ if(!CREF) return; clearTimeout(cT); cT = setTimeout(async () => { if(cBusy){ cAgain = true; return; } cBusy = true; try{ await CREF.set({json: JSON.stringify(DB), at: DB.at || Date.now()}); }catch(e){} cBusy = false; if(cAgain){ cAgain = false; cloudSave(); } }, 900); }
-(async () => { try{
-  if(!window.claude || !window.claude.use) return;
-  const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if(!db || !user) return;
-  const id = await user.id(); if(!id) return;
-  const ref = db.doc('data/users/' + id + '/studio');
-  const snap = await Promise.race([ref.get(), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 10000))]);
-  CREF = ref;
-  const d = snap && snap.exists ? snap.data() : null;
-  if(d && typeof d.json === 'string' && (d.at || 0) > (DB.at || 0)){
-    const x = JSON.parse(d.json);
-    if(x && Array.isArray(x.series)){ DB = x; try{ localStorage.setItem(KEY, d.json); }catch(e){} if(typeof render === 'function'){ render(); } }
+function cloudSave(){ if(!CREF || !hasAccess()) return; clearTimeout(cT); cT = setTimeout(async () => { if(cBusy){ cAgain = true; return; } cBusy = true; try{ await accCall({token: accTok(), op:'save', json: JSON.stringify(DB), at: DB.at || Date.now()}); }catch(e){} cBusy = false; if(cAgain){ cAgain = false; cloudSave(); } }, 1200); }
+async function cloudInit(){ await null; try{
+  if(!hasAccess()) return;
+  const r = await accCall({token: accTok(), op:'load'}); if(!r || !r.ok) return;
+  CREF = true;
+  if(r.json && (r.at || 0) > (DB.at || 0)){
+    const x = JSON.parse(r.json);
+    if(x && Array.isArray(x.series)){ const keep = DB.cur; DB = x; if(keep && DB.series.some(s => s.id === keep)) DB.cur = keep; try{ localStorage.setItem(KEY, r.json); }catch(e){} if(typeof render === 'function') render(); }
   } else if(DB.series && DB.series.length){ cloudSave(); }
-}catch(e){} })();
+}catch(e){} }
+cloudInit();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const $ = s => document.querySelector(s);
@@ -919,7 +916,7 @@ function openGate(mode, then){
     const r = await accCall(body); g.disabled = false; g.textContent = mode==='essai' ? 'Commencer mon essai' : 'Valider';
     if(!r || !r.ok){ $('#gMsg').style.color = 'var(--bad)'; $('#gMsg').textContent = (r && r.error) || 'Vérification impossible. Réessaie.'; return; }
     try{ localStorage.setItem('flash.token', r.token); }catch(e){}
-    applyTier(); closeM();
+    applyTier(); closeM(); CREF = null; cloudInit();
     toast(r.tier==='eleve' ? 'Accès élève activé, à vie ✓' : r.tier==='essai' ? 'Essai activé jusqu’au ' + new Date(r.until).toLocaleDateString('fr-FR') + ' ✓' : 'Accès activé jusqu’au ' + new Date(r.until).toLocaleDateString('fr-FR') + ' ✓');
     if(typeof then === 'function') then(); else render(); };
   $('#gGo').onclick = go; $('#gIn').addEventListener('keydown', e => { if(e.key === 'Enter') go(); });
