@@ -929,6 +929,12 @@ document.addEventListener('click', e => {
   openGate(accInfo() ? 'code' : 'code', () => { if(b.dataset.new){ const n = newSeries(); DB.series.push(n); openSeries(n.id); toast('Nouvelle série créée. Commence par « Ma série ».'); } else openSeries(b.dataset.open); });
 }, true);
 
+/* formation pas encore publiée : on prévient au lieu d'ouvrir une page vide */
+const FORMATION_OPEN = false;
+document.addEventListener('click', e => { if(FORMATION_OPEN) return; const a = e.target.closest('a[href]'); if(!a) return;
+  if(a.getAttribute('href').indexOf('mini-series-virales') === -1) return; e.preventDefault(); e.stopImmediatePropagation();
+  mbox.innerHTML = '<h3>La formation ouvre très bientôt</h3><p>Les inscriptions à « Mini-Séries Virales » ne sont pas encore ouvertes. Rejoins la chaîne WhatsApp Flash Academy pour être prévenu dès l’ouverture.</p><div class="cta"><a class="btn" href="'+LINKS.waChannel+'" target="_blank" rel="noopener">Rejoindre la chaîne</a><button class="btn gl" type="button" id="fClose">Fermer</button></div>';
+  modal.classList.add('show'); document.getElementById('fClose').onclick = closeM; }, true);
 /* ---------- événements ---------- */
 function openSeries(id){ DB.cur = id; save(); render(); window.scrollTo({top:0, behavior:'auto'}); }
 document.addEventListener('click', async e => {
