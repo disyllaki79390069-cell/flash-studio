@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Test paiement direct</title>
+<style>body{font-family:system-ui,sans-serif;background:#07070A;color:#F4F1EA;margin:0;padding:24px;max-width:460px}h1{font-size:20px;color:#F5B800}input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0 12px;border-radius:10px;border:1px solid #444;background:#15151a;color:#fff;font-size:16px}button{width:100%;padding:14px;border:0;border-radius:12px;background:#F5B800;color:#07070A;font-weight:700;font-size:16px}#m{margin-top:14px;color:#FFD84A;word-break:break-all}p{color:#A8A396;font-size:14px}</style></head><body>
+<h1>Test : paiement direct (sans la page boutique)</h1>
+<p>Achat test de Flash Studio 1 mois (2 500 F). Ce lien ouvre la page de paiement directement, en dehors de la page de la boutique.</p>
+<label>Prénom<input id="fn"></label><label>Nom<input id="ln"></label><label>E-mail<input id="em" type="email"></label><label>Numéro Orange Money (8 chiffres)<input id="ph" inputmode="numeric"></label>
+<button id="go">Ouvrir la page de paiement</button><div id="m"></div>
+<script>
+const k=new URLSearchParams(location.search).get('k')||'';
+document.getElementById('go').onclick=async()=>{const m=document.getElementById('m');m.textContent='Création du paiement…';
+try{const r=await fetch('https://yohjdtgqhdbghwxyappf.supabase.co/functions/v1/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'test_pay',k,first_name:fn.value,last_name:ln.value,email:em.value,phone:ph.value})});
+const j=await r.json();if(j.ok&&j.url){m.textContent='Ouverture…';location.href=j.url}else m.textContent=j.error||'Erreur';}catch(e){m.textContent='Erreur réseau'}};
+</script></body></html>
