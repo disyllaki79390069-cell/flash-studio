@@ -697,6 +697,13 @@ function home(){
   requestAnimationFrame(()=>document.querySelectorAll('.ring .f').forEach(c=>{ c.style.strokeDashoffset = c.dataset.off; }));
 }
 
+const SCRIPT_SITES = [
+ ['ManyScripts','https://www.manyscripts.com/','https://www.manyscripts.com/favicon.ico','TikTok, YouTube, Instagram, Facebook… Gratuit jusqu\'à 20 min de vidéo par jour.'],
+ ['ClipScript','https://clipscript.app/','https://clipscript.app/favicon.svg','TikTok, Reels, Shorts, Facebook. 30 min gratuites par jour, sans compte.'],
+ ['TokTranscript','https://toktranscript.com/','https://toktranscript.com/favicon.ico','Spécialiste TikTok. Compte gratuit avec des crédits chaque mois.'],
+ ['YouTube to Transcript','https://youtubetotranscript.com/tiktok-transcript','https://youtubetotranscript.com/favicon.ico','TikTok, gratuit, sans inscription. Texte ou SRT.']
+];
+function scriptSites(){ return `<div class="choices">${SCRIPT_SITES.map(([n,u,ic,d])=>`<a class="ch" href="${u}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b style="display:flex;align-items:center;gap:10px"><img src="${ic}" alt="" width="22" height="22" style="border-radius:6px;background:#fff" onerror="this.style.display='none'">${esc(n)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>`; }
 /* ---------- éditeur ---------- */
 function stepBody(s, k){
   const t = s.video;
@@ -714,7 +721,10 @@ function stepBody(s, k){
   case 'idee': return tip('Ouvre une nouvelle conversation dans Claude et garde-la pour toute la série : Claude se souviendra de ton histoire et de tes personnages.')
    + prompt('idee','PROMPT 1','Trouver 10 idées fortes','À coller dans Claude',P.idee(s),REQ.idee)
    + blk('L\'idée que je choisis', 'Recopie ici le numéro et le titre de l\'idée que tu gardes : elle sera ajoutée au prompt suivant.', `<div class="fields">${field('idea','Mon idée','Ex. 1, « La Bonne »')}</div>`)
-   + tip('Choisis une accroche qui se comprend sans le son, avec peu de décors et 4 ou 5 personnages : tu économiseras du temps et des crédits.');
+   + tip('Choisis une accroche qui se comprend sans le son, avec peu de décors et 4 ou 5 personnages : tu économiseras du temps et des crédits.')
+   + blk('Pas d\'idée ? Récupère le script d\'une vidéo qui marche', '1. Copie le lien de la vidéo (TikTok, YouTube, Facebook…). 2. Colle-le dans un de ces sites et récupère le texte. 3. Colle ce texte dans le prompt ci-dessous, dans Claude.', scriptSites())
+   + prompt('adapt','OPTION','Adapter un script récupéré','À coller dans Claude, avec la transcription',P.adapt(s),[])
+   + tip('Le script récupéré est une inspiration, pas un copier-coller : change les noms, réécris les dialogues, adapte la durée. Publier une vidéo presque identique à celle d\'un autre créateur est risqué (contenu non original).', true);
   case 'histoire': return prompt('histoire','PROMPT 2','Écrire l\'histoire complète','À coller dans Claude',P.histoire(s),REQ.histoire)
    + tip('Si l\'IA te propose une suite ou d\'autres épisodes, ne réponds pas : passe directement au script.');
   case 'script': return budget(s) + prompt('script','PROMPT 3','Le script en scènes et en plans','À coller dans Claude',P.script(s),REQ.script)
