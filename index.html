@@ -660,7 +660,7 @@ function budget(s){ return `<div class="budget" id="budget"><span>Plateforme <b>
 
 /* ---------- accueil ---------- */
 function fillSites(){ if(SITESX.length || !hasAccess()) return; loadPrompts().then(() => { const b = document.getElementById('sitesbox'); if(b && SITESX.length) b.innerHTML = scriptSites(); }).catch(()=>{}); }
-function home(){ setTimeout(fillSites, 300);
+function home(){ setTimeout(() => { fillSites(); loadTrends(); loadRef(); }, 300);
   const list = DB.series.slice().sort((a,b)=>b.created-a.created);
   const ring = p => { const c = 2*Math.PI*26; return `<div class="ring"><svg viewBox="0 0 62 62"><circle class="b" cx="31" cy="31" r="26"/><circle class="f" cx="31" cy="31" r="26" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-off="${c*(1-p/100)}"/></svg><b>${p}%</b></div>`; };
   const title = ['Crée','des','mini-séries','qui','font','des','<span class="hl">millions</span>','<span class="hl">de</span>','<span class="hl">vues.</span>'];
@@ -689,6 +689,13 @@ function home(){ setTimeout(fillSites, 300);
 
   <section class="sec" id="scripts"><div class="hd2 rv"><h2>Récupère le script d'une <em>vidéo qui marche</em></h2><p>Une vidéo cartonne ? En 3 gestes, tu as son texte complet et une histoire à toi : 1. copie le lien de la vidéo (TikTok, Reels, Shorts, Facebook) ; 2. colle-le dans un de nos sites gratuits ; 3. colle le texte dans ta série, étape « Idée » : le studio l'adapte pour que ce soit 100 % ta version.</p></div>
     <div class="rv" id="sitesbox">${scriptSites()}</div>
+  </section>
+
+  <section class="sec" id="tendances"><div class="hd2 rv"><h2>Les <em>tendances</em> de la semaine</h2><p>Les formats qui explosent en ce moment, et le réglage du studio pour les faire tout de suite. Mis à jour chaque semaine.</p></div>
+    <div class="rv" id="trendbox">${trendsHTML()}</div>
+  </section>
+  <section class="sec" id="parrainage"><div class="hd2 rv"><h2>Parraine tes amis, <em>gagne des mois</em></h2><p>5 amis abonnés avec ton code = 1 mois de Flash Studio offert.</p></div>
+    <div class="rv" id="refbox">${refHTML()}</div>
   </section>
 
   <section class="sec" id="methode"><div class="hd2 rv"><h2>De l'idée à TikTok ou YouTube, <em>en 5 temps</em></h2><p>Le studio te guide dans l'ordre exact de ma production. À chaque étape, le prompt est déjà rempli avec tes choix.</p></div>
@@ -881,6 +888,23 @@ function openBackup(){
 
 /* ---------- accès (code Chariow, élève, essai 7 jours) ---------- */
 const ACCESS_URL = 'https://yohjdtgqhdbghwxyappf.supabase.co/functions/v1/access';
+function refSaved(){ try{ const u = new URLSearchParams(location.search).get('ref'); if(u) localStorage.setItem('flash.ref', u.toUpperCase().slice(0,12)); return localStorage.getItem('flash.ref') || ''; }catch(e){ return ''; } }
+refSaved();
+let TREND = null, REFI = null;
+async function loadTrends(){ if(TREND || !hasAccess()) return; const r = await accCall({token: accTok(), op:'trends'}); if(r && r.ok && r.json){ try{ TREND = JSON.parse(r.json); }catch(e){} } const b = document.getElementById('trendbox'); if(b) b.innerHTML = trendsHTML(); }
+function trendsHTML(){ if(!hasAccess()) return `<div class="glass blk" style="padding:18px 20px"><b style="font:800 16px Montserrat;display:block;margin-bottom:6px">🔒 Réservé aux membres</b><span style="color:var(--mut);font-size:14px;line-height:1.6;display:block">Chaque semaine, les formats qui explosent sur TikTok, expliqués simplement, avec le réglage du studio pour les faire tout de suite.</span></div>`;
+  if(!TREND) return `<p style="color:var(--mut)">Chargement des tendances…</p>`;
+  return `<p style="color:var(--mut);margin:0 0 12px;font-size:14px">${esc(TREND.semaine||'')}</p><div class="choices">${(TREND.items||[]).map((x,i)=>`<div class="ch" style="cursor:default"><b>${esc(x.t)} <span style="font:600 11px Poppins;color:#F5B800;border:1px solid rgba(245,184,0,.5);border-radius:999px;padding:2px 8px;margin-left:6px">${esc(x.u||'')}</span></b><span>${esc(x.why)}</span><span style="margin-top:8px;color:#F5B800">→ ${esc(x.how)}</span><button type="button" class="btn sm" style="margin-top:12px;align-self:flex-start" data-trend="${i}">Créer cette série ${ARROW}</button></div>`).join('')}</div>`; }
+async function loadRef(){ const p = accInfo(); if(!p || p.tier !== 'abonne' || !hasAccess()) return; const r = await accCall({token: accTok(), op:'ref'}); if(r && r.ok){ REFI = r; if(r.token){ try{ localStorage.setItem('flash.token', r.token); }catch(e){} toast('Mois offert ajouté à ton accès ✓'); } } const b = document.getElementById('refbox'); if(b) b.innerHTML = refHTML(); }
+function refHTML(){ const p = accInfo(); if(!p || p.tier !== 'abonne') return `<div class="glass blk" style="padding:18px 20px"><b style="font:800 16px Montserrat;display:block;margin-bottom:6px">5 amis = 1 mois offert</b><span style="color:var(--mut);font-size:14px;line-height:1.6;display:block">Chaque abonné Flash Studio a son code de parrainage. Quand 5 amis s'abonnent avec ton code, tu gagnes un mois d'accès gratuit. Et ça recommence à chaque fois.</span></div>`;
+  if(!REFI) return `<p style="color:var(--mut)">Chargement de ton code…</p>`;
+  const link = 'https://studio.flashacademy.net/?ref=' + REFI.code; const n = REFI.count % 5;
+  const msg = encodeURIComponent(`J'utilise Flash Studio pour créer mes mini-séries IA : chaque prompt est écrit pour moi. Prends ton accès et entre mon code de parrainage ${REFI.code} : ${link}`);
+  return `<div class="glass blk" style="padding:20px"><span style="color:var(--mut);font-size:14px">Ton code de parrainage</span><div style="font:900 34px Montserrat;letter-spacing:4px;color:#F5B800;margin:4px 0 10px">${esc(REFI.code)}</div>
+  <div style="height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:${n*20}%;background:linear-gradient(90deg,#F5B800,#ff9d00)"></div></div>
+  <p style="margin:10px 0 0;font-size:14px;color:var(--mut)"><b style="color:#fff">${n} / 5</b> amis abonnés avec ton code. Encore ${5-n} pour ton prochain mois offert.${REFI.months ? ` Tu as déjà gagné <b style="color:#F5B800">${REFI.months} mois</b>.` : ''}</p>
+  <div class="cta" style="margin-top:14px"><a class="btn mag sm" href="https://wa.me/?text=${msg}" target="_blank" rel="noopener">Partager sur WhatsApp</a><button class="btn gl sm" type="button" data-copyref="${esc(link)}">Copier mon lien</button></div>
+  <p style="margin:10px 0 0;font-size:12.5px;color:var(--mut)">Ton ami entre ton code dans la case « Code de parrainage » quand il active son accès. Le mois offert s'ajoute tout seul à ton accès.</p></div>`; }
 function accTok(){ try{ return localStorage.getItem('flash.token') || ''; }catch(e){ return ''; } }
 function accInfo(){ const t = accTok(); if(!t) return null; try{ const p = JSON.parse(atob(t.split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))); return p; }catch(e){ return null; } }
 function hasAccess(){ const p = accInfo(); return !!(p && p.tier !== 'essai' && (p.until === 0 || p.until > Date.now())); }
@@ -895,14 +919,14 @@ function openGate(mode, then){
   mode = (mode === 'eleve') ? 'eleve' : 'code';
   mbox.innerHTML = `<h3>${ended ? 'Ton accès est terminé' : 'Active ton accès à Flash Studio'}</h3><p>${ended ? 'Renouvelle ton accès pour continuer tes séries. Elles restent enregistrées sur ce téléphone.' : 'Tu peux tout visiter librement. Pour créer et suivre ta série, active ton accès.'}</p>
   <div class="gtab">${Object.keys(lbl).map(k => `<button type="button" class="btn sm ${k===mode?'':'gl'}" data-gm="${k}">${lbl[k]}</button>`).join('')}</div>
-  <input class="in" id="gIn" type="${ph[mode][1]}" placeholder="${ph[mode][0]}" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:14px">
+  <input class="in" id="gIn" type="${ph[mode][1]}" placeholder="${ph[mode][0]}" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:14px">${mode==='code' ? `<input class="in" id="gRef" type="text" placeholder="Code de parrainage d'un ami (facultatif)" value="${esc(refSaved())}" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin-top:10px">` : ''}
   <div class="cta"><button class="btn" type="button" id="gGo">Valider</button><button class="btn gl" type="button" id="gOff">Voir les offres</button></div><p id="gMsg" style="min-height:20px"></p>`;
   modal.classList.add('show');
   mbox.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => openGate(b.dataset.gm, then));
   $('#gOff').onclick = () => { closeM(); DB.cur = null; render(); setTimeout(() => { const o = document.getElementById('offres'); if(o) o.scrollIntoView({behavior:'smooth'}); }, 80); };
   const go = async () => { const v = $('#gIn').value.trim(); if(!v){ $('#gMsg').textContent = 'Remplis la case ci-dessus.'; return; }
     const g = $('#gGo'); g.disabled = true; g.textContent = 'Vérification…'; $('#gMsg').textContent = '';
-    const body = mode==='code' ? {code:v, device:accDevice()} : {email:v};
+    const body = mode==='code' ? {code:v, device:accDevice(), ref:(($('#gRef')||{}).value||'').trim()} : {email:v};
     const r = await accCall(body); g.disabled = false; g.textContent = 'Valider';
     if(!r || !r.ok){ $('#gMsg').style.color = 'var(--bad)'; $('#gMsg').textContent = (r && r.error) || 'Vérification impossible. Réessaie.'; return; }
     try{ localStorage.setItem('flash.token', r.token); }catch(e){}
@@ -956,6 +980,7 @@ document.addEventListener('click', async e => {
   if(b.classList.contains('btn')) ripple(b, e);
   const s = S();
   if(b.dataset.go === 'home'){ DB.cur = null; save(); render(); window.scrollTo({top:0}); return; }
+  if(b.dataset.trend && TREND){ const x = (TREND.items||[])[+b.dataset.trend]; if(x){ const n = newSeries(); const h = (x.how||'').toLowerCase(); n.univers = /fruit/.test(h) ? 'fruit' : /cristal/.test(h) ? 'cristal' : /mati/.test(h) ? 'matiere' : /animau/.test(h) ? 'animal' : 'real'; if(n.univers!=='real') n.themes = ''; n.themes = [x.t, n.themes].filter(Boolean).join(', '); if(/tête-fruit/.test(h)) n.sous = 'humain'; if(/fortune/.test(h)) n.cpt = 'fortune'; DB.series.push(n); openSeries(n.id); toast('Série créée avec la tendance « ' + x.t + ' ».'); } return; }
   if(b.dataset.new){ const n = newSeries(); DB.series.push(n); openSeries(n.id); toast('Nouvelle série créée. Commence par « Ma série ».'); return; }
   if(b.dataset.bkp) return openBackup();
   if(b.dataset.open) return openSeries(b.dataset.open);
@@ -965,6 +990,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.plat && s){ const was = s.plat||'tiktok'; s.plat = b.dataset.plat; if(was!==s.plat){ if(s.plat==='youtube' && SEC(s)<=180) s.dsec='600'; if(s.plat==='tiktok' && (parseInt(s.dsec,10)||0)>180) s.dsec='90'; } save(); render(); toast(s.plat==='youtube' ? 'YouTube 16:9 : tous les prompts sont adaptés' : 'TikTok 9:16 : tous les prompts sont adaptés'); return; }
   if(b.dataset.img && s){ s.img = b.dataset.img; save(); render(); toast('Images : ' + IMGT[s.img].b); return; }
   if(b.dataset.fiche && s){ s.fiche = b.dataset.fiche; save(); render(); return; }
+  if(b.dataset.copyref){ try{ navigator.clipboard.writeText(b.dataset.copyref); toast('Lien copié ✓'); }catch(e){} return; }
   if(b.dataset.sug && s){ const k=b.dataset.sug, x=b.dataset.v, cur=String(s[k]||'').trim(); if(cur.toLowerCase().includes(x.toLowerCase())){ s[k]=cur.split(',').map(y=>y.trim()).filter(y=>y && y.toLowerCase()!==x.toLowerCase()).join(', '); } else { s[k]=cur ? cur.replace(/[,\s]+$/,'')+', '+x : x; } save(); render(); return; }
   if(b.dataset.sous !== undefined && s){ s.sous = b.dataset.sous; save(); render(); return; }
   if(b.dataset.cult && s){ s.culture = b.dataset.cult; save(); render(); return; }
