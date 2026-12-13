@@ -466,18 +466,19 @@ const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KEY = 'flashstudio.v1';
 let DB = {series: [], cur: null};
 try{ const t = localStorage.getItem(KEY); if(t){ const d = JSON.parse(t); if(d && Array.isArray(d.series)) DB = d; } }catch(e){}
-function save(){ DB.at = Date.now(); let j=''; try{ j = JSON.stringify(DB); localStorage.setItem(KEY, j); }catch(e){} cloudSave(); }
+function save(){ DB.at = Date.now(); const cs = DB.series.find(x => x.id === DB.cur); if(cs) cs.mt = DB.at; let j=''; try{ j = JSON.stringify(DB); localStorage.setItem(KEY, j); }catch(e){} cloudSave(); }
 /* sauvegarde en ligne (survit aux mises à jour du studio) */
 let CREF = null, cT = 0, cBusy = false, cAgain = false;
-function cloudSave(){ if(!CREF || !hasAccess()) return; clearTimeout(cT); cT = setTimeout(async () => { if(cBusy){ cAgain = true; return; } cBusy = true; try{ await accCall({token: accTok(), op:'save', json: JSON.stringify(DB), at: DB.at || Date.now()}); }catch(e){} cBusy = false; if(cAgain){ cAgain = false; cloudSave(); } }, 1200); }
+function cloudSave(){ if(!CREF || !hasAccess()) return; clearTimeout(cT); cT = setTimeout(async () => { if(cBusy){ cAgain = true; return; } cBusy = true; try{ const r = await accCall({token: accTok(), op:'save', json: JSON.stringify(DB), at: DB.at || Date.now()}); if(r && r.ok && r.json) adoptCloud(r.json); }catch(e){} cBusy = false; if(cAgain){ cAgain = false; cloudSave(); } }, 1200); }
+/* fusion locale + en ligne : aucune série n'est perdue, la version la plus récente de chaque série gagne */
+function mergeDB(inc, prev){ const del = [...new Set([...(prev?.del||[]), ...(inc?.del||[])].map(String))].slice(-300); const map = new Map(); const tm = s => Number(s?.mt ?? s?.created ?? 0) || 0; for(const s of (prev?.series||[])) if(s?.id) map.set(String(s.id), s); for(const s of (inc?.series||[])){ if(!s?.id) continue; const o = map.get(String(s.id)); if(!o || tm(s) >= tm(o)) map.set(String(s.id), s); } const order = [...(inc?.series||[]), ...(prev?.series||[])].map(s => String(s?.id ?? '')).filter((x,i,a) => x && a.indexOf(x) === i); return {...(prev||{}), ...inc, series: order.filter(x => !del.includes(x)).map(x => map.get(x)).filter(Boolean), del, cur: inc?.cur ?? prev?.cur ?? null}; }
+function adoptCloud(txt){ try{ const x = JSON.parse(txt); if(!x || !Array.isArray(x.series)) return; const m = mergeDB(DB, x); const before = JSON.stringify(DB.series); const keep = DB.cur; DB = m; if(keep && DB.series.some(s => s.id === keep)) DB.cur = keep; else if(DB.cur && !DB.series.some(s => s.id === DB.cur)) DB.cur = null; try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){} if(JSON.stringify(DB.series) !== before && typeof render === 'function'){ const a = document.activeElement; if(!(a && /INPUT|TEXTAREA/.test(a.tagName))) render(); } }catch(e){} }
 async function cloudInit(){ await null; try{
   if(!hasAccess()) return;
   const r = await accCall({token: accTok(), op:'load'}); if(!r || !r.ok) return;
   CREF = true;
-  if(r.json && (r.at || 0) > (DB.at || 0)){
-    const x = JSON.parse(r.json);
-    if(x && Array.isArray(x.series)){ const keep = DB.cur; DB = x; if(keep && DB.series.some(s => s.id === keep)) DB.cur = keep; try{ localStorage.setItem(KEY, r.json); }catch(e){} if(typeof render === 'function') render(); }
-  } else if(DB.series && DB.series.length){ cloudSave(); }
+  if(r.json) adoptCloud(r.json);
+  if(DB.series && DB.series.length) cloudSave();
 }catch(e){} }
 cloudInit();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -939,7 +940,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.new){ const n = newSeries(); DB.series.push(n); openSeries(n.id); toast('Nouvelle série créée. Commence par « Ma série ».'); return; }
   if(b.dataset.bkp) return openBackup();
   if(b.dataset.open) return openSeries(b.dataset.open);
-  if(b.dataset.del) return confirmBox('Supprimer cette série ?', () => { DB.series = DB.series.filter(x=>x.id!==b.dataset.del); save(); render(); });
+  if(b.dataset.del) return confirmBox('Supprimer cette série ?', () => { DB.series = DB.series.filter(x=>x.id!==b.dataset.del); DB.del = [...(DB.del||[]), b.dataset.del].slice(-300); save(); render(); });
   if(b.dataset.step !== undefined && s){ s.step = +b.dataset.step; save(); render(); window.scrollTo({top:0, behavior: RM?'auto':'smooth'}); return; }
   if(b.dataset.video && s){ s.video = b.dataset.video; save(); render(); toast('Outil choisi : ' + VIDEO[s.video].b); return; }
   if(b.dataset.plat && s){ const was = s.plat||'tiktok'; s.plat = b.dataset.plat; if(was!==s.plat){ if(s.plat==='youtube' && SEC(s)<=180) s.dsec='600'; if(s.plat==='tiktok' && (parseInt(s.dsec,10)||0)>180) s.dsec='90'; } save(); render(); toast(s.plat==='youtube' ? 'YouTube 16:9 : tous les prompts sont adaptés' : 'TikTok 9:16 : tous les prompts sont adaptés'); return; }
