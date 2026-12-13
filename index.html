@@ -684,6 +684,10 @@ function home(){
     <div class="cta" style="margin-top:16px"><button class="btn gl sm" type="button" data-bkp="1">Sauvegarder ou transférer mes séries</button></div>
   </section>
 
+  <section class="sec" id="scripts"><div class="hd2 rv"><h2>Récupère le script d'une <em>vidéo qui marche</em></h2><p>Copie le lien d'une vidéo TikTok, Reels, Shorts ou Facebook, colle-le dans un de ces sites gratuits, et récupère tout le texte. Ensuite, dans ta série, étape « Idée », colle-le : le studio l'adapte en une histoire à toi.</p></div>
+    <div class="rv">${scriptSites()}</div>
+  </section>
+
   <section class="sec" id="methode"><div class="hd2 rv"><h2>De l'idée à TikTok ou YouTube, <em>en 5 temps</em></h2><p>Le studio te guide dans l'ordre exact de ma production. À chaque étape, le prompt est déjà rempli avec tes choix.</p></div>
     <div class="flow">${[['Écrire','Idée, histoire et script en plans numérotés, au bon format et à la bonne durée.','Claude'],['Incarner','Les fiches et les planches de tes personnages, toujours reconnaissables.','ChatGPT · Nano Banana · Grok'],['Filmer','L\'image de chaque plan, puis la vidéo, avec ton outil.','Grok · Flow · Flova'],['Monter','Rythme, vitesse, sous-titres, filigrane et export Ultra HD.','CapCut Pro'],['Publier','Ta bannière, ton titre, ta description, et la protection de ton compte.','TikTok · YouTube']].map((x,i)=>`<div class="glass spot rv" style="transition-delay:${i*.08}s"><div class="num">0${i+1}</div><h3>${x[0]}</h3><p>${x[1]}</p><span class="tg">${x[2]}</span></div>`).join('')}</div>
   </section>
@@ -723,10 +727,9 @@ function home(){
 }
 
 const SCRIPT_SITES = [
+ ['ClipScript','https://clipscript.app/','https://clipscript.app/favicon.svg','Le plus généreux : 30 min de vidéo gratuites par jour, sans compte. TikTok, Reels, Shorts, Facebook.'],
  ['ManyScripts','https://www.manyscripts.com/','https://www.manyscripts.com/favicon.ico','TikTok, YouTube, Instagram, Facebook… Gratuit jusqu\'à 20 min de vidéo par jour.'],
- ['ClipScript','https://clipscript.app/','https://clipscript.app/favicon.svg','TikTok, Reels, Shorts, Facebook. 30 min gratuites par jour, sans compte.'],
- ['TokTranscript','https://toktranscript.com/','https://toktranscript.com/favicon.ico','Spécialiste TikTok. Compte gratuit avec des crédits chaque mois.'],
- ['YouTube to Transcript','https://youtubetotranscript.com/tiktok-transcript','https://youtubetotranscript.com/favicon.ico','TikTok, gratuit, sans inscription. Texte ou SRT.']
+ ['Choppity','https://www.choppity.com/tools/tiktok-video-to-transcript/','https://www.choppity.com/favicon.ico','Gratuit, sans inscription. Colle un lien TikTok ou envoie la vidéo enregistrée sur ton téléphone.']
 ];
 function scriptSites(){ return `<div class="choices">${SCRIPT_SITES.map(([n,u,ic,d])=>`<a class="ch" href="${u}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b style="display:flex;align-items:center;gap:10px"><img src="${ic}" alt="" width="22" height="22" style="border-radius:6px;background:#fff" onerror="this.style.display='none'">${esc(n)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>`; }
 /* ---------- éditeur ---------- */
