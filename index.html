@@ -497,7 +497,7 @@ function S(){ const s = DB.series.find(x => x.id === DB.cur); if(s){ if(s.dsec =
 
 /* ---------- règles communes ---------- */
 /* modèles de prompts : chargés depuis le serveur, seulement avec un accès payé */
-let P = null, PERSO = '';
+let P = null, PERSO = '', SITESX = [];
 
 /* v(x, ph): valeur remplie ou repère à remplacer */
 const v = (x, ph) => (x && String(x).trim()) ? String(x).trim() : '⟦' + ph + '⟧';
@@ -521,6 +521,7 @@ const VIDEO = {
  chat: {b:'Chat de Grok (/video)', s:'Une image par plan, si tu n\'as pas Imagine. Même qualité 1080p.'},
  flowimg: {b:'Google Flow (image par plan)', s:'L\'image de chaque plan comme première image de la vidéo. 50 crédits gratuits par jour.'},
  gemvid: {b:'Gemini (vidéo)', s:'Une image par plan, comme le chat de Grok : « Créer une vidéo », l\'image, le prompt. Très simple.'},
+ console: {b:'console.x.ai (secours)', s:'Quand ta limite Grok est atteinte : même méthode, modèle Video 1.5 Lite, 720p. Consomme tes crédits xAI.'},
  grokref: {b:'Grok, personnages tagués', s:'Très rapide et précis, mais limité à 720p.'},
  flow: {b:'Google Flow, personnages tagués', s:'Personnages et décors enregistrés, tagués avec @. 50 crédits gratuits par jour.'},
  flova: {b:'Flova AI (tout-en-un)', s:'Un prompt maître, et Flova crée images, voix, vidéos et musique. Payant.'}
@@ -650,6 +651,7 @@ function checks(list, g){ const s = S(); s.checks[g] = s.checks[g] || {}; return
 function notes(k){ const s = S(); return `<section class="glass blk notes"><h3>Mes notes</h3><p class="sub">Colle ici ce que l'IA t'a répondu, ou ce que tu veux garder. C'est enregistré avec ta série.</p><textarea class="in" data-note="${k}" style="margin-top:12px">${esc(s.notes[k] || '')}</textarea></section>`; }
 function tlink(k){
   if(k === 'flova') return `<div class="tlink"><span>Pas encore de compte ?</span><a href="${LINKS.flova}" target="_blank" rel="noopener">Crée ton compte Flova AI →</a><span class="nt">Lien de parrainage : aucun coût en plus pour toi.</span></div>`;
+  if(k === 'console') return `<div class="tlink"><span>Ton outil :</span><a href="https://console.x.ai" target="_blank" rel="noopener">Ouvrir console.x.ai →</a><span class="nt">N'active jamais la recharge automatique.</span></div>`;
   if(k === 'gemvid') return `<div class="tlink"><span>Ton outil :</span><a href="https://gemini.google.com" target="_blank" rel="noopener">Ouvrir Gemini →</a><span class="nt">Touche « Créer une vidéo ».</span></div>`;
   if(k === 'flow' || k === 'flowimg') return `<div class="tlink"><span>Ton outil :</span><a href="${flowUrl()}" target="_blank" rel="noopener">Ouvrir Google Flow →</a><span class="nt">50 crédits gratuits par jour.</span></div>`;
   return `<div class="tlink"><span>Ton outil :</span><a href="https://grok.com" target="_blank" rel="noopener">Ouvrir Grok →</a><span class="nt">Mets l'application à jour avant de commencer.</span></div>`;
@@ -657,7 +659,8 @@ function tlink(k){
 function budget(s){ return `<div class="budget" id="budget"><span>Plateforme <b>${PL(s)} ${AR(s)}</b></span><span>Format <b>${NB(s)}</b> épisode${NB(s)>1?'s':''}</span><span>Durée <b>${esc(FMT(SEC(s)))}</b> max</span><span>Budget <b>${MAXP(s)}</b> plans</span><span>Environ <b>${SCN(s)}</b> scènes</span></div>`; }
 
 /* ---------- accueil ---------- */
-function home(){
+function fillSites(){ if(SITESX.length || !hasAccess()) return; loadPrompts().then(() => { const b = document.getElementById('sitesbox'); if(b && SITESX.length) b.innerHTML = scriptSites(); }).catch(()=>{}); }
+function home(){ setTimeout(fillSites, 300);
   const list = DB.series.slice().sort((a,b)=>b.created-a.created);
   const ring = p => { const c = 2*Math.PI*26; return `<div class="ring"><svg viewBox="0 0 62 62"><circle class="b" cx="31" cy="31" r="26"/><circle class="f" cx="31" cy="31" r="26" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-off="${c*(1-p/100)}"/></svg><b>${p}%</b></div>`; };
   const title = ['Crée','des','mini-séries','qui','font','des','<span class="hl">millions</span>','<span class="hl">de</span>','<span class="hl">vues.</span>'];
@@ -684,8 +687,8 @@ function home(){
     <div class="cta" style="margin-top:16px"><button class="btn gl sm" type="button" data-bkp="1">Sauvegarder ou transférer mes séries</button></div>
   </section>
 
-  <section class="sec" id="scripts"><div class="hd2 rv"><h2>Récupère le script d'une <em>vidéo qui marche</em></h2><p>Copie le lien d'une vidéo TikTok, Reels, Shorts ou Facebook, colle-le dans un de ces sites gratuits, et récupère tout le texte. Ensuite, dans ta série, étape « Idée », colle-le : le studio l'adapte en une histoire à toi.</p></div>
-    <div class="rv">${scriptSites()}</div>
+  <section class="sec" id="scripts"><div class="hd2 rv"><h2>Récupère le script d'une <em>vidéo qui marche</em></h2><p>Une vidéo cartonne ? En 3 gestes, tu as son texte complet et une histoire à toi : 1. copie le lien de la vidéo (TikTok, Reels, Shorts, Facebook) ; 2. colle-le dans un de nos sites gratuits ; 3. colle le texte dans ta série, étape « Idée » : le studio l'adapte pour que ce soit 100 % ta version.</p></div>
+    <div class="rv" id="sitesbox">${scriptSites()}</div>
   </section>
 
   <section class="sec" id="methode"><div class="hd2 rv"><h2>De l'idée à TikTok ou YouTube, <em>en 5 temps</em></h2><p>Le studio te guide dans l'ordre exact de ma production. À chaque étape, le prompt est déjà rempli avec tes choix.</p></div>
@@ -726,12 +729,8 @@ function home(){
   requestAnimationFrame(()=>document.querySelectorAll('.ring .f').forEach(c=>{ c.style.strokeDashoffset = c.dataset.off; }));
 }
 
-const SCRIPT_SITES = [
- ['ClipScript','https://clipscript.app/','https://clipscript.app/favicon.svg','Le plus généreux : 30 min de vidéo gratuites par jour, sans compte. TikTok, Reels, Shorts, Facebook.'],
- ['ManyScripts','https://www.manyscripts.com/','https://www.manyscripts.com/favicon.ico','TikTok, YouTube, Instagram, Facebook… Gratuit jusqu\'à 20 min de vidéo par jour.'],
- ['Choppity','https://www.choppity.com/tools/tiktok-video-to-transcript/','https://www.choppity.com/favicon.ico','Gratuit, sans inscription. Colle un lien TikTok ou envoie la vidéo enregistrée sur ton téléphone.']
-];
-function scriptSites(){ return `<div class="choices">${SCRIPT_SITES.map(([n,u,ic,d])=>`<a class="ch" href="${u}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b style="display:flex;align-items:center;gap:10px"><img src="${ic}" alt="" width="22" height="22" style="border-radius:6px;background:#fff" onerror="this.style.display='none'">${esc(n)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>`; }
+function scriptSites(){ if(!SITESX.length) return lockedSites(); return `<div class="choices">${SITESX.map(([n,u,d])=>`<a class="ch" href="${u}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b>${esc(n)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>`; }
+function lockedSites(){ return `<div class="glass blk" style="padding:18px 20px"><b style="font:800 16px Montserrat;display:block;margin-bottom:6px">🔒 4 sites gratuits, réservés aux membres</b><span style="color:var(--mut);font-size:14px;line-height:1.6;display:block">Avec ton accès Flash Studio ou la formation, tu les retrouves ici et dans l'étape « Idée » de chaque série : jusqu'à 30 minutes de vidéos par jour, sans compte et sans payer.</span>${hasAccess() ? '' : `<div class="cta" style="margin-top:14px"><button class="btn mag sm" type="button" data-new="1">Activer mon accès ${ARROW}</button></div>`}</div>`; }
 /* ---------- éditeur ---------- */
 function stepBody(s, k){
   const t = s.video;
@@ -780,6 +779,7 @@ function stepBody(s, k){
    let m = tlink(t);
    if(t==='imagine') m += prompt('vid','PROMPT 7','Les vidéos pour Grok Imagine','À coller dans Claude',P.imagine(s),REQ.vid) + tip(s.mode!=='classique' ? 'Dans Imagine : 1080p, '+AR(s)+', son activé, 6 s (10 s seulement si le prompt commence par « Duration: 10 seconds »). Nomme chaque vidéo Plan 1, Plan 2…' : 'Dans Imagine : 1080p, '+AR(s)+', son activé, 10 s avec dialogue, 6 s sans. Nomme chaque vidéo Plan 1, Plan 2…') + tip('Si un plan rate, change une seule chose (l\'action, le cadrage ou l\'émotion) et relance. Si Grok bloque un plan, ne contourne pas le filtre : habille davantage les personnages ou change de décor.', true);
    else if(t==='chat') m += prompt('perso','UNE FOIS','Personnaliser Grok','Grok → Paramètres → Personnaliser Grok → Instructions',PERSO,[]) + prompt('vid','PROMPT 7','Les vidéos pour le chat de Grok','À coller dans Claude',P.chat(s),REQ.vid) + tip('Ouvre une nouvelle conversation, tape « / » et choisis « video », règle 1080p, joins l\'image du plan, attends sa miniature, puis colle le prompt.');
+   else if(t==='console') m += prompt('vid','PROMPT 7','Les vidéos pour console.x.ai','À coller dans Claude',P.console(s),REQ.vid) + tip('Dans console.x.ai : menu Video, modèle Video 1.5 Lite, mode Image to Video, format '+AR(s)+', 720p, 6 s par plan (10 s seulement pour un long monologue). Ajoute l\'image du plan avec +, colle son prompt, envoie. Regarde ta consommation dans Usage, et n\'active jamais l\'« Auto top-up ».') + tip('À utiliser quand ta limite Grok Imagine est atteinte : la qualité est en 720p au lieu de 1080p.', true);
    else if(t==='gemvid') m += prompt('vid','PROMPT 7','Les vidéos pour Gemini','À coller dans Claude',P.gemvid(s),REQ.vid) + tip('Dans l\'application Gemini : touche « Créer une vidéo », joins l\'image du plan, colle son prompt, puis envoie. Une vidéo à la fois, et vérifie que le format reste en '+AR(s)+'.');
    else if(t==='flowimg') m += prompt('vid','PROMPT 7','Les vidéos pour Google Flow','À coller dans Claude',P.flowimg(s),REQ.vid) + tip('Dans Flow : génération à partir d\'une image, l\'image du plan comme première image, format '+AR(s)+'. En gratuit, baisse la qualité pour tester plusieurs plans.');
    else if(t==='flova') m += prompt('vid','PROMPT 9','Le prompt maître pour Flova AI','À coller dans Claude',P.maitre(s),REQ.vid) + prompt('devis','FLOVA','Demander le devis','À coller dans le chat de Flova AI',P.devis(s),[]) + tip('Le prix dépend du modèle, de la résolution et de la durée. Le 480p est le moins cher : tu amélioreras la qualité au montage avec l\'Ultra HD par IA de CapCut Pro.');
@@ -825,7 +825,7 @@ async function loadPrompts(){ if(P) return true; if(!PLOAD) PLOAD = (async () =>
 function render(){ if(DB.cur && S() && hasAccess()){ if(P) return editor(); app.innerHTML = '<section class="glass blk" style="margin:40px auto;max-width:520px;text-align:center"><h3>Chargement de tes prompts…</h3><p class="sub">Un instant.</p></section>'; loadPrompts().then(ok => { if(ok) editor(); else { app.innerHTML = '<section class="glass blk" style="margin:40px auto;max-width:520px;text-align:center"><h3>Impossible de charger tes prompts</h3><p class="sub">Vérifie ta connexion, puis réessaie. Si ton accès est terminé, renouvelle-le.</p><div class="cta" style="justify-content:center"><button class="btn" type="button" onclick="render()">Réessayer</button><button class="btn gl" type="button" data-go="home">Accueil</button></div></section>'; } }); } else { DB.cur = null; home(); } }
 
 /* ---------- mise à jour en direct ---------- */
-const PMAP = () => { const s = S(); return {idee:P.idee, adapt:P.adapt, histoire:P.histoire, script:P.script, hook:P.hook, fiches:P.fiches, images:P.images, verif:P.verif, fix:P.fix, ban:P.banniere, desc:P.desc, cont:P.conteste, vid: s.video==='imagine'?P.imagine : s.video==='chat'?P.chat : s.video==='flowimg'?P.flowimg : s.video==='gemvid'?P.gemvid : s.video==='flova'?P.maitre : P.tags}; };
+const PMAP = () => { const s = S(); return {idee:P.idee, adapt:P.adapt, histoire:P.histoire, script:P.script, hook:P.hook, fiches:P.fiches, images:P.images, verif:P.verif, fix:P.fix, ban:P.banniere, desc:P.desc, cont:P.conteste, vid: s.video==='imagine'?P.imagine : s.video==='chat'?P.chat : s.video==='flowimg'?P.flowimg : s.video==='gemvid'?P.gemvid : s.video==='console'?P.console : s.video==='flova'?P.maitre : P.tags}; };
 function refresh(){
   const s = S(); if(!s) return; const map = PMAP();
   for(const id in map){ const el = document.getElementById('p_'+id); if(el){ const t = map[id](s); if(t !== PT[id]){ PT[id] = t; el.innerHTML = fmtPrompt(t); el.classList.remove('gen'); void el.offsetWidth; el.classList.add('gen'); } } }
