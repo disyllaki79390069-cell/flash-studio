@@ -867,7 +867,7 @@ function hasAccess(){ const p = accInfo(); return !!(p && p.tier !== 'essai' && 
 function accDevice(){ try{ let d = localStorage.getItem('flash.dev'); if(!d){ d = 'd' + Math.random().toString(36).slice(2,12) + Date.now().toString(36); localStorage.setItem('flash.dev', d); } return d; }catch(e){ return ''; } }
 function applyTier(){ const p = accInfo(); const t = hasAccess() ? p.tier : 'visiteur'; document.body.classList.remove('t-visiteur','t-abonne','t-eleve','t-essai'); document.body.classList.add('t-' + t); try{ localStorage.setItem('flash.tier', t); }catch(e){} }
 async function accCall(body){ try{ const r = await fetch(ACCESS_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}); return await r.json(); }catch(e){ return {ok:false, net:true, error:'Pas de connexion. Vérifie ton internet et réessaie.'}; } }
-(async () => { const t = accTok(); if(!t) return; const r = await accCall({token: t}); if(r && r.ok === false && !r.net){ try{ localStorage.removeItem('flash.token'); }catch(e){} applyTier(); if(DB.cur){ DB.cur = null; render(); } } })();
+(async () => { const t = accTok(); if(!t) return; const r = await accCall({token: t}); if(r && r.ok === false && !r.net){ try{ localStorage.removeItem('flash.token'); }catch(e){} applyTier(); if(r.kicked) toast(r.error, true); if(DB.cur){ DB.cur = null; render(); } } })();
 function openGate(mode, then){
   const p = accInfo(); const ended = p && p.until && p.until < Date.now();
   const lbl = {code:'J’ai un code d’accès', eleve:'Je suis élève de la formation'};
