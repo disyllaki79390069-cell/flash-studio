@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flash Studio · Flash Academy</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#07070A">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flash Studio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -1080,5 +1088,51 @@ if(RM || seen) sp.classList.add('out'); else setTimeout(()=>sp.classList.add('ou
 }
 </script>
 
+
+<style>
+#a2hs{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9000;max-width:460px;margin:0 auto;background:#141418;border:1px solid rgba(245,184,0,.35);border-radius:18px;padding:14px 14px 12px;box-shadow:0 18px 50px rgba(0,0,0,.6);color:#F4F2EC;font:14px/1.5 Poppins,system-ui,sans-serif;transform:translateY(140%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#a2hs.on{transform:none}
+#a2hs .r{display:flex;gap:12px;align-items:center}
+#a2hs img{width:48px;height:48px;border-radius:12px;flex:none}
+#a2hs b{display:block;font:800 15px/1.3 Montserrat,sans-serif}
+#a2hs .s{color:#B9B6AE;font-size:13px}
+#a2hs .bt{display:flex;gap:8px;margin-top:12px}
+#a2hs button{flex:1;border:0;border-radius:12px;padding:11px 10px;font:700 14px Poppins,sans-serif;cursor:pointer}
+#a2hs .go{background:linear-gradient(135deg,#FFD84A,#F5B800 55%,#FF9F0A);color:#0B0B0B}
+#a2hs .no{background:rgba(255,255,255,.08);color:#F4F2EC}
+#a2hs ol{margin:10px 0 0;padding-left:20px;color:#E9E6DE}
+#a2hs ol li{margin:3px 0}
+#a2hs .k{display:inline-block;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.1);font-weight:600}
+</style>
+<div id="a2hs" role="dialog" aria-live="polite" aria-label="Installer Flash Studio" hidden>
+  <div class="r"><img src="/apple-touch-icon.png" alt=""><div><b>Installe Flash Studio sur ton écran</b><span class="s">Ouvre-le en un geste, comme une application. C'est gratuit et ça prend 10 secondes.</span></div></div>
+  <div id="a2hsSteps"></div>
+  <div class="bt"><button class="go" type="button" id="a2hsGo">Installer</button><button class="no" type="button" id="a2hsNo">Plus tard</button></div>
+</div>
+<script>
+(function(){
+  var KEY='flash.a2hs', box=document.getElementById('a2hs'), go=document.getElementById('a2hsGo'), no=document.getElementById('a2hsNo'), steps=document.getElementById('a2hsSteps'), ev=null;
+  if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); }); }
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if(standalone) return;
+  var ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1), android=/Android/.test(ua);
+  if(!ios && !android) return;
+  function get(){ try{ return +localStorage.getItem(KEY)||0; }catch(e){ return 0; } }
+  function set(v){ try{ localStorage.setItem(KEY, String(v)); }catch(e){} }
+  if(get()===-1) return;
+  function show(){ if(box.classList.contains('on')) return; if(Date.now()-get() < 36e5*2) return; box.hidden=false; requestAnimationFrame(function(){ requestAnimationFrame(function(){ box.classList.add('on'); }); }); }
+  function hide(){ box.classList.remove('on'); setTimeout(function(){ box.hidden=true; }, 500); }
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); ev=e; });
+  window.addEventListener('appinstalled', function(){ set(-1); hide(); });
+  go.onclick=function(){
+    if(ev){ ev.prompt(); ev.userChoice.then(function(r){ if(r && r.outcome==='accepted'){ set(-1); hide(); } }); ev=null; return; }
+    if(ios){ steps.innerHTML='<ol><li>Touche le bouton <span class="k">Partager</span> (le carré avec une flèche vers le haut), en bas ou en haut de ton navigateur.</li><li>Fais défiler et touche <span class="k">Sur l\'écran d\'accueil</span>.</li><li>Touche <span class="k">Ajouter</span>. Flash Studio apparaît sur ton écran.</li></ol><p class="s" style="margin:8px 0 0">Tu ne vois pas « Partager » ? Tu es dans TikTok ou WhatsApp : touche ••• puis « Ouvrir dans le navigateur », et recommence.</p>'; }
+    else { steps.innerHTML='<ol><li>Touche le menu <span class="k">⋮</span> de ton navigateur, en haut à droite.</li><li>Touche <span class="k">Installer l\'application</span> ou <span class="k">Ajouter à l\'écran d\'accueil</span>.</li><li>Confirme. Flash Studio apparaît sur ton écran.</li></ol><p class="s" style="margin:8px 0 0">Tu es dans TikTok ou WhatsApp ? Touche ⋮ ou ••• puis « Ouvrir dans le navigateur », et recommence.</p>'; }
+    go.textContent='C\'est fait'; go.onclick=function(){ set(Date.now()+36e5*24*7); hide(); };
+  };
+  no.onclick=function(){ set(Date.now()); hide(); };
+  setTimeout(show, 9000);
+})();
+</script>
 </body>
 </html>
