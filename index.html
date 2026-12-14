@@ -521,7 +521,8 @@ const MAXP = s => (s && s.mode !== 'classique') ? Math.max(5, Math.round(SEC(s) 
 const SCN = s => Math.max(4, Math.round(MAXP(s) / 4));
 const HERO = s => (s.heroine && s.glam !== false && (s.univers||'real') === 'real') ? `L'héroïne principale est une femme adulte (plus de 20 ans) d'une beauté exceptionnelle, ${(s.teint||'').trim() ? 'au teint ' + s.teint.trim() : 'au teint choisi par le créateur'} : visage aux traits fins et harmonieux, peau lumineuse, regard intense, silhouette en sablier très marquée, taille très fine, poitrine, hanches et formes généreuses bien visibles, posture élégante. Elle porte des tenues élégantes et ajustées qui mettent sa silhouette en valeur, jamais vulgaires ni dénudées. ` : '';
 const EPS = s => NB(s) === 1 ? 'un seul épisode' : `${NB(s)} épisodes`;
-const tname = s => v(s.title, 'titre de la série');
+const ideaTitle = s => { const x = String(s.idea||'').trim(); if(!x || /^\d+$/.test(x)) return ''; const m = x.match(/«\s*([^»]+?)\s*»/) || x.match(/^\s*\d+\s*[.,:)\-–]?\s*(.+)$/); return (m ? m[1] : x).replace(/["«»]/g,'').trim(); };
+const tname = s => v(String(s.title||'').trim() || ideaTitle(s), 'titre de la série');
 
 
 const VIDEO = {
@@ -768,7 +769,7 @@ function stepBody(s, k){
    + tip('La méthode « une image par plan » demande plus de travail, mais elle donne la meilleure qualité : c\'est celle que j\'utilise pour toutes mes séries. Les personnages tagués sont parfaits pour tester une idée vite.');
   case 'idee': return tip('Ouvre une nouvelle conversation dans Claude et garde-la pour toute la série : Claude se souviendra de ton histoire et de tes personnages.')
    + prompt('idee','PROMPT 1','Trouver 10 idées fortes','À coller dans Claude',P.idee(s),(s.univers||'real')!=='real' ? ['themes'] : REQ.idee)
-   + blk('L\'idée que je choisis', 'Recopie ici le numéro et le titre de l\'idée que tu gardes : elle sera ajoutée au prompt suivant.', `<div class="fields">${field('idea','Mon idée','Ex. 1, « La Bonne »')}</div>`)
+   + blk('L\'idée que je choisis', 'Recopie ici le numéro et le titre de l\'idée que tu gardes : elle sera ajoutée au prompt suivant.', `<div class="fields">${field('idea','Mon idée','Ex. 1, « La Bonne »')}${field('title','Titre de ta série','Le titre de l\'idée choisie. Il sert pour la bannière, le titre et la description.')}</div>`)
    + tip('Choisis une accroche qui se comprend sans le son, avec peu de décors et 4 ou 5 personnages : tu économiseras du temps et des crédits.')
    + blk('Pas d\'idée ? Récupère le script d\'une vidéo qui marche', '1. Copie le lien de la vidéo (TikTok, YouTube, Facebook…). 2. Colle-le dans un de ces sites et copie le texte obtenu. 3. Colle ce texte dans la case ci-dessous : il s\'ajoute tout seul au prompt. 4. Copie le prompt et colle-le dans Claude.', scriptSites() + `<div class="fields" style="margin-top:16px">${field('transcript','Colle ici le texte récupéré','Il s\'ajoute automatiquement dans le prompt « Adapter un script récupéré » juste en dessous.','area')}</div>`)
    + prompt('adapt','OPTION','Adapter un script récupéré','À coller dans Claude, avec la transcription',P.adapt(s),[])
@@ -856,7 +857,7 @@ async function copyText(t){
     try{ const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;opacity:0;top:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }catch(e2){ return false; }
   }
 }
-function missing(id){ const s = S(); return (PREQ[id]||[]).filter(k => !String(s[k] ?? '').trim()); }
+function missing(id){ const s = S(); return (PREQ[id]||[]).filter(k => !String(s[k] ?? '').trim() && !(k==='title' && ideaTitle(s))); }
 async function doCopy(id, b){
   const miss = missing(id);
   const w = document.getElementById('w_'+id);
