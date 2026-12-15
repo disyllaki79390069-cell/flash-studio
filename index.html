@@ -755,7 +755,7 @@ function home(){ setTimeout(() => { fillSites(); loadTrends(); loadRef(); }, 300
 }
 
 function scriptSites(){ if(!SITESX.length) return lockedSites(); return `<div class="choices">${SITESX.map(([n,u,d])=>`<a class="ch" href="${u}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b>${esc(n)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>`; }
-function lockedSites(){ return `<div class="glass blk" style="padding:18px 20px"><b style="font:800 16px Montserrat;display:block;margin-bottom:6px">🔒 3 sites gratuits, réservés aux membres</b><span style="color:var(--mut);font-size:14px;line-height:1.6;display:block">Avec ton accès Flash Studio ou la formation, tu les retrouves ici et dans l'étape « Idée » de chaque série : jusqu'à 30 minutes de vidéos par jour, sans compte et sans payer.</span>${hasAccess() ? '' : `<div class="cta" style="margin-top:14px"><button class="btn mag sm" type="button" data-new="1">Activer mon accès ${ARROW}</button></div>`}</div>`; }
+function lockedSites(){ return `<div class="glass blk" style="padding:18px 20px"><b style="font:800 16px Montserrat;display:block;margin-bottom:6px">🔒 5 sites gratuits, réservés aux membres</b><span style="color:var(--mut);font-size:14px;line-height:1.6;display:block">Avec ton accès Flash Studio ou la formation, tu les retrouves ici et dans l'étape « Idée » de chaque série : jusqu'à 30 minutes de vidéos par jour, sans compte et sans payer.</span>${hasAccess() ? '' : `<div class="cta" style="margin-top:14px"><button class="btn mag sm" type="button" data-new="1">Activer mon accès ${ARROW}</button></div>`}</div>`; }
 /* ---------- éditeur ---------- */
 function stepBody(s, k){
   const t = s.video;
