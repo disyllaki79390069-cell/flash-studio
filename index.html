@@ -677,7 +677,7 @@ function tlink(k){
   if(k === 'flow' || k === 'flowimg') return `<div class="tlink"><span>Ton outil :</span><a href="${flowUrl()}" target="_blank" rel="noopener">Ouvrir Google Flow →</a><span class="nt">50 crédits gratuits par jour.</span></div>`;
   return `<div class="tlink"><span>Ton outil :</span><a href="https://grok.com" target="_blank" rel="noopener">Ouvrir Grok →</a><span class="nt">Mets l'application à jour avant de commencer.</span></div>`;
 }
-function budget(s){ return `<div class="budget" id="budget"><span>Plateforme <b>${PL(s)} ${AR(s)}</b></span><span>Format <b>${NB(s)}</b> épisode${NB(s)>1?'s':''}</span><span>Durée <b>${esc(FMT(SEC(s)))}</b> max</span><span>Budget <b>${MAXP(s)}</b> plans</span><span>Environ <b>${SCN(s)}</b> scènes</span></div>`; }
+function budget(s){ return `<div class="budget" id="budget"><span>Plateforme <b>${PL(s)} ${AR(s)}</b></span><span>Format <b>${NB(s)}</b> épisode${NB(s)>1?'s':''}</span><span>Durée <b>${esc(FMT(SEC(s)))}</b> max</span><span>${s && s.mode !== 'classique' ? 'Environ' : 'Budget'} <b>${MAXP(s)}</b> plans</span><span>Environ <b>${SCN(s)}</b> scènes</span></div>`; }
 
 /* ---------- accueil ---------- */
 function fillSites(){ if(SITESX.length || !hasAccess()) return; loadPrompts().then(() => { const b = document.getElementById('sitesbox'); if(b && SITESX.length) b.innerHTML = scriptSites(); }).catch(()=>{}); }
