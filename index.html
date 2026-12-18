@@ -622,7 +622,7 @@ function style3d(s){ const u = s.univers, sub = SOUS3D[u], cs = s.sous==='mignon
     + (u==='mix' ? blk('Qui joue dans ta série ?', 'Coche une ou plusieurs familles : Flash Studio mélange seulement celles que tu choisis.', `<div class="choices">${MIXF.map(([k,b,d])=>`<button type="button" class="ch ${mixSel(s).includes(k)?'on':''}" data-mixf="${k}"><b>${b}</b><span>${d}</span></button>`).join('')}</div>`) : '')
     + (u==='animal' ? blk('Le rendu de tes animaux', 'En 3D comme un film d\'animation, ou réalistes comme de vrais animaux filmés.', chs([['3d','Animaux 3D','Style grand film d\'animation, très expressifs.'],['reel','Animaux réalistes','Vrai pelage, vraies plumes, comme filmés en vrai.']], s.rendu || '3d', 'rendu')) : '')
    + blk('Culture et décor', 'Toutes les séries 3D ne sont pas africaines : choisis le monde de ton histoire. L\'accent des voix suit ton choix.', chs(CULT3D, s.culture || 'afrique', 'cult'))
-   + blk('Un compteur au front ? (facultatif)', 'La tendance du moment : un petit écran au front de chaque personnage, avec des chiffres nets écrits en entier (50 000 000, jamais « 50 M »). L\'histoire tourne autour de ce chiffre.', chs(CPT3D, s.cpt || '', 'cpt') + (s.cpt==='libre' ? `<div class="fields">${field('cptl','Ce que le compteur affiche','Ex. nombre de mensonges, jours avant le mariage, note sur 10.')}</div>` : ''));
+   + blk('Un compteur au front ? (facultatif)', 'La tendance du moment : un petit écran au front de chaque personnage, avec des chiffres lumineux écrits en entier (50 000 000, jamais « 50 M »). L\'histoire tourne autour de ce chiffre.', chs(CPT3D, s.cpt || '', 'cpt') + (s.cpt==='libre' ? `<div class="fields">${field('cptl','Ce que le compteur affiche','Ex. nombre de mensonges, jours avant le mariage, note sur 10.')}</div>` : ''));
 }
 const RECIP = ['sacrifice caché puis révélation choc','le nouveau qui connaît les secrets de tous','humiliée puis revanche sublime','vengeance après un entraînement dur','pari et revanche entre rivaux','objet légendaire et mystère'];
 const SUG3D = {
@@ -708,7 +708,7 @@ function home(){ setTimeout(() => { fillSites(); loadTrends(); loadRef(); }, 300
     <div class="cta" style="margin-top:16px"><button class="btn gl sm" type="button" data-bkp="1">Sauvegarder ou transférer mes séries</button></div>
   </section>
 
-  <section class="sec" id="scripts"><div class="hd2 rv"><h2>Récupère le script d'une <em>vidéo qui marche</em></h2><p>Une vidéo cartonne ? En 3 gestes, tu as son texte complet et une histoire à toi : 1. copie le lien de la vidéo (TikTok, Reels, Shorts, Facebook) ; 2. colle-le dans un de nos sites gratuits ; 3. colle le texte dans ta série, étape « Idée » : le studio l'adapte pour que ce soit 100 % ta version.</p></div>
+  <section class="sec" id="scripts"><div class="hd2 rv"><h2>Récupère le script d'une <em>vidéo qui marche</em></h2><p>Une vidéo cartonne ? En 3 gestes, tu as son texte complet et tu refais la même histoire avec tes personnages : 1. copie le lien de la vidéo (TikTok, Reels, Shorts, Facebook) ; 2. colle-le dans un de nos sites gratuits ; 3. colle le texte dans ta série, étape « Idée » : le studio écrit le prompt qui garde la même histoire, avec tes propres personnages.</p></div>
     <div class="rv" id="sitesbox">${scriptSites()}</div>
   </section>
 
@@ -787,7 +787,7 @@ function stepBody(s, k){
    + tip('Si l\'IA te propose une suite ou d\'autres épisodes, ne réponds pas : passe directement au script.');
   case 'script': return budget(s) + prompt('script','PROMPT 3','Le script en scènes et en plans','À coller dans Claude',P.script(s),REQ.script)
    + prompt('hook','PROMPT 10','L\'accroche et la fin','À coller dans Claude',P.hook(s),REQ.hook)
-   + tip('Si la réponse s\'arrête au milieu, écris simplement « Continue ». Vérifie le total des durées à la fin : il ne doit pas dépasser ton budget.')
+   + tip('Si la réponse s\'arrête au milieu, écris simplement « Continue ». Une fois monté, ton épisode doit durer la durée choisie, 30 secondes de plus au maximum : au montage, tu raccourcis et tu accélères les plans.')
    + tip('Les épisodes 2 et 3 ne sont pas obligatoires. Publie l\'épisode 1 : s\'il commence à bien marcher, prépare vite l\'épisode 2. Sinon, passe à l\'épisode 1 d\'une nouvelle série. Ce sont presque toujours les premiers épisodes qui percent.')
    + tip('Vérifie le tableau des tenues : nouveau jour ou nouvel événement, nouvelle tenue. Même jour, même tenue, d\'un plan à l\'autre.', true);
   case 'perso': return blk('Mes personnages', 'Leurs prénoms seront ajoutés automatiquement aux prompts.', `<div class="chars">${s.chars.map((c,i)=>`<div class="chr"><span class="av">${esc((c.n||'?').trim()[0]||'?').toUpperCase()}</span><input class="in" data-char="${i}:n" placeholder="Prénom" value="${esc(c.n)}" aria-label="Prénom"><input class="in rl" data-char="${i}:r" placeholder="Rôle (l'héroïne, la patronne…)" value="${esc(c.r)}" aria-label="Rôle"><button type="button" class="x" data-rmchar="${i}" aria-label="Retirer">✕</button></div>`).join('')}</div><div class="cta" style="margin-top:14px"><button type="button" class="btn gl sm" data-addchar="1">+ Ajouter un personnage</button></div>`)
@@ -1018,7 +1018,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.rendu && s){ s.rendu = b.dataset.rendu; save(); render(); return; }
   if(b.dataset.cpt !== undefined && s && b.closest('.choices')){ s.cpt = b.dataset.cpt; save(); render(); return; }
   if(b.dataset.univ && s){ const DT='trahison, injustice puis justice, revanche, secret de famille, identité cachée'; s.univers = b.dataset.univ; s.sous = ''; if(s.univers!=='real' && s.themes===DT) s.themes=''; if(s.univers==='real' && !String(s.themes||'').trim()) s.themes=DT; save(); render(); return; }
-  if(b.dataset.mode && s){ s.mode = b.dataset.mode; save(); render(); toast(s.mode==='classique' ? 'Méthode classique choisie' : 'Une réplique par plan : 6 s par plan'); return; }
+  if(b.dataset.mode && s){ s.mode = b.dataset.mode; save(); render(); toast(s.mode==='classique' ? 'Méthode classique choisie' : 'Une réplique par plan : plans courts, gardés 2 à 4 s au montage'); return; }
   if(b.dataset.addchar && s){ s.chars.push({n:'',r:''}); save(); render(); const ins = app.querySelectorAll('[data-char$=":n"]'); ins[ins.length-1]?.focus(); return; }
   if(b.dataset.rmchar !== undefined && s){ s.chars.splice(+b.dataset.rmchar,1); if(!s.chars.length) s.chars.push({n:'',r:''}); save(); render(); return; }
   if(b.dataset.copy) return doCopy(b.dataset.copy, b);
