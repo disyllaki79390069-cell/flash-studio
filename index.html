@@ -517,7 +517,7 @@ const IMG = s => (IMGT[s && s.img] || IMGT.chatgpt).n;
 const NB = s => Math.max(1, parseInt(s.episodes,10) || 1);
 const SEC = s => Math.min(YT(s) ? 1800 : 600, Math.max(30, parseInt(s.dsec,10) || 90));
 const FMT = n => n >= 60 ? `${Math.floor(n/60)} min${n%60 ? ' ' + (n%60) + ' s' : ''}` : `${n} s`;
-const MAXP = s => (s && s.mode !== 'classique') ? Math.max(5, Math.round(SEC(s) / 6)) : Math.round(SEC(s) / (YT(s) ? 4.5 : 2.8));
+const MAXP = s => (s && s.mode !== 'classique') ? Math.max(8, Math.round(SEC(s) / (YT(s) ? 5 : 3))) : Math.round(SEC(s) / (YT(s) ? 4.5 : 2.8));
 const SCN = s => Math.max(4, Math.round(MAXP(s) / 4));
 const HERO = s => (s.heroine && s.glam !== false && (s.univers||'real') === 'real') ? `L'héroïne principale est une femme adulte (plus de 20 ans) d'une beauté exceptionnelle, ${(s.teint||'').trim() ? 'au teint ' + s.teint.trim() : 'au teint choisi par le créateur'} : visage aux traits fins et harmonieux, peau lumineuse, regard intense, silhouette en sablier très marquée, taille très fine, poitrine, hanches et formes généreuses bien visibles, posture élégante. Elle porte des tenues élégantes et ajustées qui mettent sa silhouette en valeur, jamais vulgaires ni dénudées. ` : '';
 const EPS = s => NB(s) === 1 ? 'un seul épisode' : `${NB(s)} épisodes`;
@@ -782,8 +782,8 @@ function stepBody(s, k){
    + tip('Choisis une accroche qui se comprend sans le son, avec peu de décors et 4 ou 5 personnages : tu économiseras du temps et des crédits.')
    + blk('Pas d\'idée ? Récupère le script d\'une vidéo qui marche', '1. Copie le lien de la vidéo (TikTok, YouTube, Facebook…). 2. Colle-le dans un de ces sites et copie le texte obtenu. 3. Colle ce texte dans la case ci-dessous : il s\'ajoute tout seul au prompt. 4. Copie le prompt et colle-le dans Claude.', scriptSites() + `<div class="fields" style="margin-top:16px">${field('transcript','Colle ici le texte récupéré','Il s\'ajoute automatiquement dans le prompt « Adapter un script récupéré » juste en dessous.','area')}</div>`)
    + prompt('adapt','OPTION','Adapter un script récupéré','À coller dans Claude, avec la transcription',P.adapt(s),[])
-   + tip('Le script récupéré est une inspiration, pas un copier-coller : change les noms, réécris les dialogues, adapte la durée. Publier une vidéo presque identique à celle d\'un autre créateur est risqué (contenu non original).', true);
-  case 'histoire': return prompt('histoire','PROMPT 2','Écrire l\'histoire complète','À coller dans Claude',P.histoire(s),REQ.histoire)
+   + tip('Ce prompt refait la même histoire, avec les mêmes répliques, les mêmes scènes et les mêmes émotions : seuls les personnages et leurs noms changent. Pour garder aussi les mêmes plans et les mêmes mouvements de caméra, joins dans Claude 5 à 10 captures d\'écran de la vidéo d\'origine avec le prompt. Ensuite, passe directement à l\'étape « Script » : l\'histoire est déjà écrite.') + tip('Ne republie jamais la vidéo d\'un autre créateur, même un extrait : tu refais l\'histoire avec tes propres personnages et tes propres images.', true);
+  case 'histoire': return ((s.transcript||'').trim() ? tip('Tu as récupéré le script d\'une vidéo : ton histoire est déjà écrite par le prompt « Adapter un script récupéré ». Passe directement à l\'étape « Script ».', true) : '') + prompt('histoire','PROMPT 2','Écrire l\'histoire complète','À coller dans Claude',P.histoire(s),REQ.histoire)
    + tip('Si l\'IA te propose une suite ou d\'autres épisodes, ne réponds pas : passe directement au script.');
   case 'script': return budget(s) + prompt('script','PROMPT 3','Le script en scènes et en plans','À coller dans Claude',P.script(s),REQ.script)
    + prompt('hook','PROMPT 10','L\'accroche et la fin','À coller dans Claude',P.hook(s),REQ.hook)
