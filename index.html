@@ -60,7 +60,7 @@ a{color:inherit}
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}}
 /* ---- en-tête ---- */
 .hd{position:sticky;top:0;z-index:40;backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);background:rgba(7,7,10,.72);border-bottom:1px solid var(--line)}
-.hd .w{max-width:1240px;margin:0 auto;padding:12px max(4vw,16px);display:flex;align-items:center;gap:14px}
+.hd .w{max-width:1440px;margin:0 auto;padding:12px max(3vw,16px);display:flex;align-items:center;gap:14px}
 .hd img{height:28px;width:auto;max-width:120px;display:block;cursor:pointer;flex:none}
 .lgx{position:relative;display:block;flex:none;width:77px;height:28px;cursor:pointer}
 .lgx i{position:absolute;top:0;height:28px;width:10px;background-repeat:no-repeat;background-size:77px 28px;-webkit-animation:lgx 9s cubic-bezier(.16,1,.3,1) infinite;animation:lgx 9s cubic-bezier(.16,1,.3,1) infinite;will-change:transform,opacity;-webkit-backface-visibility:hidden;backface-visibility:hidden}
@@ -172,7 +172,7 @@ body.t-abonne .forvis{display:none!important}
 <header class="hd"><div class="w"><span id="logo" class="lgx" role="img" aria-label="Flash Academy" data-go="home"></span><span class="pill">Flash Studio</span><span class="sp"></span><button class="btn gl sm" type="button" data-go="home">Mes séries</button><a class="btn sm forv" id="hdJoin" href="#offres"><span class="forvis">Rejoindre →</span><span class="forab">La formation →</span></a></div></header>
 
 <style>
-main{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 120px}
+main{max-width:1440px;margin:0 auto;padding:0 max(3vw,16px) 120px}
 .rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
 .rv.on{opacity:1;transform:none}
 .kick{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--y);background:rgba(245,184,0,.08);border:1px solid rgba(245,184,0,.3);border-radius:99px;padding:6px 14px}
@@ -181,6 +181,7 @@ main{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 120px}
 /* héros */
 .hero{min-height:calc(100svh - 64px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center;padding:40px 0 30px}
 @media(max-width:900px){.hero{grid-template-columns:1fr;min-height:0;padding-top:28px}}
+@media(min-width:901px){.hero{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);grid-template-areas:"a s" "b s" "v v";column-gap:56px;row-gap:0;align-items:start;min-height:0;padding:56px 0 40px}.hta{grid-area:a;align-self:end}.htb{grid-area:b}.hero .stage{grid-area:s;align-self:center}.hero .hvid{grid-area:v;justify-self:center;width:100%;max-width:980px;margin:56px 0 0}.hero h1{font-size:clamp(34px,3.3vw,54px);line-height:1.08;letter-spacing:-.02em}.hero h1 .ln{display:block;white-space:nowrap}.hero p.lead{max-width:52ch}}
 .hero h1{font-size:clamp(40px,6.4vw,76px);font-weight:900;margin-top:18px}
 .hero h1 .w{display:inline-block;opacity:0;transform:translateY(40%) rotate(3deg);animation:word .9s cubic-bezier(.2,.9,.2,1) forwards}
 @keyframes word{to{opacity:1;transform:none}}
@@ -318,6 +319,7 @@ main{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 120px}
 /* séries à succès */
 .hits{display:flex;gap:16px;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:26px 4px 10px;scrollbar-width:none}
 .hits::-webkit-scrollbar{display:none}
+@media(min-width:1000px){.hits .hit{flex:0 0 calc((100% - 74px)/5)}}@media(min-width:1000px) and (max-width:1199px){.hits .hit{flex:0 0 calc((100% - 58px)/4)}}
 .hit{flex:0 0 min(250px,68vw);scroll-snap-align:start;position:relative;border-radius:20px;overflow:hidden;text-decoration:none;color:#fff;border:1px solid var(--line);transition:transform .45s cubic-bezier(.2,.9,.2,1),box-shadow .4s,border-color .3s;box-shadow:0 30px 50px -30px rgba(0,0,0,.9)}
 .hit{-webkit-animation:hitIn .6s cubic-bezier(.2,.9,.2,1) both;animation:hitIn .6s cubic-bezier(.2,.9,.2,1) both;-webkit-animation-delay:calc(var(--i)*.08s);animation-delay:calc(var(--i)*.08s)}
 @keyframes hitIn{from{transform:translateY(20px)}to{transform:none}}
@@ -690,10 +692,12 @@ function home(){ setTimeout(() => { fillSites(); loadTrends(); loadRef(); }, 300
   const title = ['Crée','des','mini-séries','qui','font','des','<span class="hl">millions</span>','<span class="hl">de</span>','<span class="hl">vues.</span>'];
   app.innerHTML = `
   <section class="hero">
-    <div>
+    <div class="hta">
       <span class="kick"><i></i>Flash Studio · la méthode Flash Stories</span>
-      <h1>${title.map((w,i)=>`<span class="w${w.includes('hl')?'':''}" style="animation-delay:${(RM?0:.9)+i*.07}s">${w}</span>`).join(' ')}</h1>
+      <h1>${[[0,3],[3,6],[6,9]].map(([a,b])=>`<span class="ln">${title.slice(a,b).map((w,j)=>`<span class="w" style="animation-delay:${(RM?0:.9)+(a+j)*.07}s">${w}</span>`).join(' ')}</span>`).join(' ')}</h1>
+    </div>
       <div class="hvid"><video src="hero.mp4" poster="hero_poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Présentation de Flash Studio"></video></div>
+    <div class="htb">
       <p class="lead rv">Le studio écrit pour toi <b>chaque prompt</b> de la méthode qui m'a fait <b>9,9 millions de vues sur un seul épisode</b>. Tu choisis ton histoire et ton outil, tu copies, tu colles, et tu publies ta série, de l'idée à TikTok ou YouTube.</p>
       <div class="cta rv"><button class="btn mag" type="button" data-new="1">Créer ma série ${ARROW}</button><a class="btn gl" href="#methode">Voir la méthode</a></div><a class="joinln rv forv" href="#offres">Pas encore élève ? Découvre la formation complète →</a>
       <div class="proof rv"><div><b data-count="9.9" data-suf=" M">0</b>vues sur un épisode</div><div><b><em>+</em><span data-count="2000" data-suf=" $">0</span></b>avec les récompenses TikTok</div><div><b data-count="13">0</b>prompts prêts à l'emploi</div></div>
