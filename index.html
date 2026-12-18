@@ -397,6 +397,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.5}
 .ch.on{border-color:var(--y);background:linear-gradient(180deg,rgba(245,184,0,.14),rgba(245,184,0,.04));box-shadow:0 12px 30px -18px rgba(245,184,0,.8)}
 .ch.on::after{content:"✓";position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;background:var(--y);color:#111;font-weight:800;font-size:13px;display:grid;place-items:center;animation:popIn .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes popIn{from{transform:scale(0)}}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}.ic{border:1.5px solid rgba(255,255,255,.1);border-radius:14px;padding:8px;background:rgba(0,0,0,.25);display:grid;gap:7px;align-content:start}.ith{border-radius:10px;border:1.5px dashed rgba(255,255,255,.2);display:grid;place-items:center;text-align:center;color:var(--mut);font-size:12.5px;line-height:1.4;overflow:hidden;background:#0d0d11;transition:border-color .2s}.ith small{font-size:11px;opacity:.8}.ith.has{border-style:solid;border-color:rgba(245,184,0,.35)}.ith.drag{border-color:var(--y);background:rgba(245,184,0,.08)}.ith img{width:100%;height:100%;object-fit:contain;display:block}.ic b{font:700 13px Montserrat;padding:0 2px}.ib{display:flex;flex-wrap:wrap;gap:4px}.ib button{all:unset;box-sizing:border-box;cursor:pointer;font:600 11.5px Poppins;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.07);min-height:28px}.ib button:hover{background:rgba(245,184,0,.2)}.ib button:focus-visible{outline:2px solid var(--y)}
 @media(min-width:1200px){main:has(.ed){max-width:1480px}.ed{grid-template-columns:230px minmax(0,1fr);gap:24px}.ed .blk{padding:18px 20px;margin-top:14px}.ed .choices{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px}.ed .ch{padding:12px 14px;border-radius:14px}.ed .ch b{font-size:14px;padding-right:26px}.ed .ch span{font-size:12.5px;line-height:1.45}.ed .fields{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
 .budget{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .budget span{display:inline-flex;gap:8px;align-items:center;padding:8px 14px;border-radius:12px;background:rgba(245,184,0,.08);border:1px solid rgba(245,184,0,.25);font-size:14px}
@@ -761,6 +762,50 @@ function home(){ setTimeout(() => { fillSites(); loadTrends(); loadRef(); }, 300
 
 function scriptSites(){ if(!SITESX.length) return lockedSites(); return `<div class="choices">${SITESX.map(([n,u,d])=>`<a class="ch" href="${u}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b>${esc(n)} ↗</b><span>${esc(d)}</span></a>`).join('')}</div>`; }
 function lockedSites(){ return `<div class="glass blk" style="padding:18px 20px"><b style="font:800 16px Montserrat;display:block;margin-bottom:6px">🔒 5 sites gratuits, réservés aux membres</b><span style="color:var(--mut);font-size:14px;line-height:1.6;display:block">Avec ton accès Flash Studio ou la formation, tu les retrouves ici et dans l'étape « Idée » de chaque série : jusqu'à 30 minutes de vidéos par jour, sans compte et sans payer.</span>${hasAccess() ? '' : `<div class="cta" style="margin-top:14px"><button class="btn mag sm" type="button" data-new="1">Activer mon accès ${ARROW}</button></div>`}</div>`; }
+/* ---------- images de la série (gardées sur cet appareil) ---------- */
+const IDB = { db:null,
+  open(){ return this.db || (this.db = new Promise((res,rej)=>{ const r = indexedDB.open('flashstudio.img',1); r.onupgradeneeded = () => r.result.createObjectStore('img'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  async op(mode, fn){ const db = await this.open(); return new Promise((res,rej)=>{ const tx = db.transaction('img', mode); const q = fn(tx.objectStore('img')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); },
+  get(k){ return this.op('readonly', st => st.get(k)); }, put(k,v){ return this.op('readwrite', st => st.put(v,k)); }, del(k){ return this.op('readwrite', st => st.delete(k)); },
+  async clearPrefix(p){ try{ const ks = await this.op('readonly', st => st.getAllKeys()); for(const k of ks||[]) if(String(k).startsWith(p)) await this.del(k); }catch(e){} }
+};
+let IURLS = [];
+const ikey = (s, t) => s.id + ':' + t;
+function icard(s, t, label, extra){ const k = ikey(s,t); return `<div class="ic"><div class="ith" data-ikey="${k}" data-idrop="${t}" style="aspect-ratio:${t[0]==='c'?'3/4':(YT(s)?'16/9':'9/16')}"><span>+<br>Dépose l'image<br><small>ou touche « Ajouter »</small></span></div><b>${esc(label)}</b><div class="ib"><button type="button" data-ipick="${t}">Ajouter</button><button type="button" data-ipaste="${t}">Coller</button><button type="button" data-icopy="${k}">Copier</button><button type="button" data-idl="${k}" data-iname="${esc(label)}">Télécharger</button>${extra||''}</div></div>`; }
+function charImgs(s){ let ch = false; s.chars.forEach(c => { if(!c.id){ c.id = uid(); ch = true; } }); if(ch) save();
+  const list = s.chars.filter(c => (c.n||'').trim());
+  return blk('Les images de tes personnages', 'Dépose ici la planche de chaque personnage, une fois générée et vérifiée. Tu la retrouves ensuite en un geste : « Copier » pour la coller dans ton outil, ou « Télécharger ».', list.length ? `<div class="imgs">${list.map(c => icard(s, 'c'+c.id, c.n.trim(), `<button type="button" data-irm="c${c.id}" aria-label="Retirer l'image">✕</button>`)).join('')}</div><p class="sub" style="margin-top:10px">Les images restent sur cet appareil.</p>` : '<p class="sub" style="margin-top:10px">Écris d\'abord le prénom de tes personnages juste au-dessus.</p>'); }
+function planImgs(s){ const ids = s.pimgs || [];
+  return blk('Les images de tes plans', 'Ajoute les images validées : elles prennent le numéro du plan dans l\'ordre (Plan 1, Plan 2…). Tu peux en ajouter plusieurs d\'un coup : elles sont rangées par nom de fichier.', `<div class="cta" style="margin-top:12px"><button type="button" class="btn gl sm" data-ipick="p+">+ Ajouter des images</button><button type="button" class="btn gl sm" data-ipaste="p+">Coller une image</button></div>` + (ids.length ? `<div class="imgs">${ids.map((id,i) => icard(s, 'p'+id, 'Plan '+(i+1), `${i>0?`<button type="button" data-imv="${i}:-1" aria-label="Avancer">←</button>`:''}${i<ids.length-1?`<button type="button" data-imv="${i}:1" aria-label="Reculer">→</button>`:''}<button type="button" data-irm="p${id}" aria-label="Retirer">✕</button>`)).join('')}</div>` : '') + '<p class="sub" style="margin-top:10px">Les images restent sur cet appareil.</p>'); }
+async function hydrateImgs(){ IURLS.forEach(u => URL.revokeObjectURL(u)); IURLS = [];
+  for(const el of app.querySelectorAll('[data-ikey]')){ try{ const v = await IDB.get(el.dataset.ikey); if(v && v.blob){ const u = URL.createObjectURL(v.blob); IURLS.push(u); el.innerHTML = `<img src="${u}" alt="">`; el.classList.add('has'); } }catch(e){} } }
+async function storeImgs(t, files){ const s = S(); if(!s || !files.length) return;
+  files = [...files].filter(f => /^image\//.test(f.type)); if(!files.length) return toast('Choisis un fichier image.', true);
+  try{
+    if(t === 'p+'){ files.sort((a,b) => (a.name||'').localeCompare(b.name||'', 'fr', {numeric:true})); s.pimgs = s.pimgs || []; for(const f of files){ const id = uid(); await IDB.put(ikey(s,'p'+id), {blob:f, name:f.name||''}); s.pimgs.push(id); } }
+    else await IDB.put(ikey(s,t), {blob:files[0], name:files[0].name||''});
+    save(); render(); toast(files.length>1 ? files.length+' images ajoutées ✓' : 'Image ajoutée ✓');
+  }catch(e){ toast('Impossible d\'enregistrer l\'image sur cet appareil (mémoire pleine ?).', true); } }
+async function toPng(blob){ if(blob.type === 'image/png') return blob; const bm = await createImageBitmap(blob); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm,0,0); return await new Promise(r => c.toBlob(r, 'image/png')); }
+function copyImg(k){ if(!window.ClipboardItem || !navigator.clipboard?.write) return toast('Ton navigateur ne permet pas de copier une image : utilise « Télécharger ».', true);
+  const p = IDB.get(k).then(v => { if(!v) throw new Error('vide'); return toPng(v.blob); });
+  navigator.clipboard.write([new ClipboardItem({'image/png': p})]).then(() => toast('Image copiée ✓ Colle-la dans ton outil.'), () => p.then(() => toast('Copie impossible ici : utilise « Télécharger ».', true), () => toast('Pas encore d\'image ici.', true))); }
+async function dlImg(k, name){ const v = await IDB.get(k); if(!v) return toast('Pas encore d\'image ici.', true); const s = S(); const ext = (v.blob.type.split('/')[1]||'png').replace('jpeg','jpg'); const a = document.createElement('a'); a.href = URL.createObjectURL(v.blob); a.download = ((s && s.title) ? s.title+' - ' : '') + name + '.' + ext; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+async function pasteImg(t){ try{ const items = await navigator.clipboard.read(); for(const it of items){ const ty = it.types.find(x => x.startsWith('image/')); if(ty){ const b = await it.getType(ty); return storeImgs(t, [new File([b], 'image.'+ty.split('/')[1], {type: ty})]); } } toast('Aucune image dans ton presse-papiers. Copie d\'abord l\'image dans ton outil.', true); }catch(e){ toast('Collage impossible ici : utilise « Ajouter ».', true); } }
+let IPICK = null;
+const ifile = Object.assign(document.createElement('input'), {type:'file', accept:'image/*', hidden:true}); document.body.appendChild(ifile);
+ifile.addEventListener('change', () => { const f = [...ifile.files]; ifile.value = ''; if(IPICK) storeImgs(IPICK, f); });
+app.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('[data-idrop]'); if(z){ e.preventDefault(); z.classList.add('drag'); } });
+app.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('[data-idrop]'); if(z) z.classList.remove('drag'); });
+app.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('[data-idrop]'); if(!z) return; e.preventDefault(); z.classList.remove('drag'); storeImgs(z.dataset.idrop, e.dataTransfer.files); });
+function imgClick(b, s){
+  if(b.dataset.ipick){ IPICK = b.dataset.ipick; ifile.multiple = IPICK === 'p+'; ifile.click(); return true; }
+  if(b.dataset.ipaste){ pasteImg(b.dataset.ipaste); return true; }
+  if(b.dataset.icopy){ copyImg(b.dataset.icopy); return true; }
+  if(b.dataset.idl){ dlImg(b.dataset.idl, b.dataset.iname||'image'); return true; }
+  if(b.dataset.irm && s){ const t = b.dataset.irm; confirmBox('Retirer cette image ?', async () => { await IDB.del(ikey(s,t)).catch(()=>{}); if(t[0]==='p') s.pimgs = (s.pimgs||[]).filter(x => x !== t.slice(1)); save(); render(); }); return true; }
+  if(b.dataset.imv && s){ const [i,d] = b.dataset.imv.split(':').map(Number), a = s.pimgs||[], j = i+d; if(j>=0 && j<a.length){ [a[i],a[j]] = [a[j],a[i]]; save(); render(); } return true; }
+  return false; }
 /* ---------- éditeur ---------- */
 function refaireBlk(s){ return blk('La vidéo à refaire', '1. Copie le lien de la vidéo (TikTok, YouTube, Facebook…). 2. Colle-le dans un de ces sites et copie le texte obtenu. 3. Colle ce texte dans la case ci-dessous : il s\'ajoute tout seul au prompt. 4. Copie le prompt et colle-le dans Claude.', scriptSites() + `<div class="fields" style="margin-top:16px">${field('transcript','Colle ici le texte récupéré','Il s\'ajoute automatiquement dans le prompt « Adapter un script récupéré » juste en dessous.','area')}</div>`)
    + prompt('adapt','PROMPT 1','Adapter un script récupéré','À coller dans Claude, avec la transcription',P.adapt(s),[])
@@ -806,13 +851,14 @@ function stepBody(s, k){
    + prompt('fiches','PROMPT 4','Les fiches des personnages','À coller dans Claude',P.fiches(s),REQ.fiches)
    + tip('Le prompt 4 se colle dans <b style="display:inline;color:inherit">Claude</b>, pas dans '+IMG(s)+'. Claude te répond avec un prompt par personnage : c\'est ce prompt-là que tu colles ensuite dans '+IMG(s)+'.', true)
    + (s.fiche==='planche' ? prompt('planche','PROMPT 4B','Forcer la planche dans '+IMG(s),'À coller dans '+IMG(s)+', juste avant le prompt de Claude',P.planche(s),[]) + tip('Si '+IMG(s)+' te donne quand même un portrait simple, colle ce prompt 4B, puis à la suite le prompt du personnage donné par Claude, dans le même message.') : '')
-   + tip('Génère chaque image dans '+(s.img==='flow'?'le même projet Google Flow':'une seule conversation '+IMG(s))+' et enregistre-la avec le prénom du personnage. Si le visage, les mains ou la tenue ne vont pas, régénère avant de passer au suivant.');
+   + tip('Génère chaque image dans '+(s.img==='flow'?'le même projet Google Flow':'une seule conversation '+IMG(s))+' et enregistre-la avec le prénom du personnage. Si le visage, les mains ou la tenue ne vont pas, régénère avant de passer au suivant.') + charImgs(s);
   case 'images': return (t==='flova' ? tip('Avec Flova AI, l\'agent crée lui-même les images : passe directement à l\'étape « Vidéos ».') : (t==='flow'||t==='grokref') ? tip('Avec les personnages tagués, pas besoin d\'une image par plan : il te faut seulement les images de référence et celles des décors. Passe à l\'étape « Vidéos ».') : '')
    + prompt('images','PROMPT 5','Les prompts des images des plans','À coller dans Claude, avec tes images de référence',P.images(s),REQ.images)
    + prompt('format','CORRECTION','Remettre une image en '+AR(s),'À coller dans '+IMG(s)+', avec l\'image',P.format(s),[])
    + tip((IMGTIP[s.img]||IMGTIP.chatgpt).replace(/__AR__/g, AR(s)), true)
    + blk('Vérification', 'Environ 17 images par envoi.', `<div class="fields">${field('range','Plans à vérifier')}</div>`)
    + prompt('verif','PROMPT 6','Vérifier les images','À coller dans Claude, avec les images',P.verif(s),REQ.verif)
+   + ((t==='flova'||t==='flow'||t==='grokref') ? '' : planImgs(s))
    + tip('Pour chaque nouvelle tenue, génère d\'abord le premier plan où elle apparaît, puis joins cette image aux plans suivants du même jour.');
   case 'videos': {
    let m = tlink(t);
@@ -1015,7 +1061,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.new){ const n = newSeries(); DB.series.push(n); openSeries(n.id); toast('Nouvelle série créée. Choisis d\'abord comment tu pars.'); return; }
   if(b.dataset.bkp) return openBackup();
   if(b.dataset.open) return openSeries(b.dataset.open);
-  if(b.dataset.del) return confirmBox('Supprimer cette série ?', () => { DB.series = DB.series.filter(x=>x.id!==b.dataset.del); DB.del = [...(DB.del||[]), b.dataset.del].slice(-300); save(); render(); });
+  if(b.dataset.del) return confirmBox('Supprimer cette série ?', () => { IDB.clearPrefix(b.dataset.del+':'); DB.series = DB.series.filter(x=>x.id!==b.dataset.del); DB.del = [...(DB.del||[]), b.dataset.del].slice(-300); save(); render(); });
   if(b.dataset.step !== undefined && s){ s.step = +b.dataset.step; save(); render(); window.scrollTo({top:0, behavior: RM?'auto':'smooth'}); return; }
   if(b.dataset.video && s){ s.video = b.dataset.video; save(); render(); toast('Outil choisi : ' + VIDEO[s.video].b); return; }
   if(b.dataset.plat && s){ const was = s.plat||'tiktok'; s.plat = b.dataset.plat; if(was!==s.plat){ if(s.plat==='youtube' && SEC(s)<=180) s.dsec='600'; if(s.plat==='tiktok' && (parseInt(s.dsec,10)||0)>180) s.dsec='90'; } save(); render(); toast(s.plat==='youtube' ? 'YouTube 16:9 : tous les prompts sont adaptés' : 'TikTok 9:16 : tous les prompts sont adaptés'); return; }
@@ -1033,6 +1079,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.mode && s){ s.mode = b.dataset.mode; save(); render(); toast(s.mode==='classique' ? 'Méthode classique choisie' : 'Une réplique par plan : plans courts, gardés 2 à 4 s au montage'); return; }
   if(b.dataset.addchar && s){ s.chars.push({n:'',r:''}); save(); render(); const ins = app.querySelectorAll('[data-char$=":n"]'); ins[ins.length-1]?.focus(); return; }
   if(b.dataset.rmchar !== undefined && s){ s.chars.splice(+b.dataset.rmchar,1); if(!s.chars.length) s.chars.push({n:'',r:''}); save(); render(); return; }
+  if(imgClick(b, s)) return;
   if(b.dataset.copy) return doCopy(b.dataset.copy, b);
   if(b.dataset.hits){ const h = $('#hits'); if(h){ const cards=[...h.querySelectorAll('.hit')], st=cards[0].offsetLeft, step=cards[1].offsetLeft-cards[0].offsetLeft, max=h.scrollWidth-h.clientWidth; let i=Math.round((h.scrollLeft)/step)+(+b.dataset.hits); i=Math.max(0,Math.min(cards.length-1,i)); const x=Math.max(0,Math.min(max, i*step)); h.scrollTo({left:x, behavior: RM?'auto':'smooth'}); } return; }
 });
@@ -1053,6 +1100,7 @@ app.addEventListener('change', e => {
 /* ---------- motion ---------- */
 let io;
 function afterRender(){
+  if(app.querySelector('[data-ikey]')) hydrateImgs();
   if(io) io.disconnect();
   const els = app.querySelectorAll('.rv');
   if(RM || !('IntersectionObserver' in window)){ els.forEach(x=>x.classList.add('on')); }
