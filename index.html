@@ -31,7 +31,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--y);outline-offset:3px;border-radius:10px}
 ::selection{background:var(--y);color:#111}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hero h1 .w{opacity:1!important;transform:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hero h1 .w{opacity:1!important;transform:none!important}.phw{-webkit-animation:sway 12s ease-in-out infinite!important;animation:sway 12s ease-in-out infinite!important}.trk{-webkit-animation:trk 18s linear infinite!important;animation:trk 18s linear infinite!important}}
 </style>
 </head>
 <body>
@@ -702,7 +702,7 @@ function home(){ setTimeout(() => { fillSites(); loadTrends(); loadRef(); }, 300
       <div class="cta rv"><button class="btn mag" type="button" data-new="1">Créer ma série ${ARROW}</button><a class="btn gl" href="#methode">Voir la méthode</a></div><a class="joinln rv forv" href="#offres">Pas encore élève ? Découvre la formation complète →</a>
       <div class="proof rv"><div><b data-count="9.9" data-suf=" M">0</b>vues sur un épisode</div><div><b><em>+</em><span data-count="2000" data-suf=" $">0</span></b>avec les récompenses TikTok</div><div><b data-count="13">0</b>prompts prêts à l'emploi</div></div>
     </div>
-    <div class="stage rv"><div class="phw"><div class="phone" id="phone"><i class="k a"></i><i class="k v1"></i><i class="k v2"></i><i class="k p"></i><i class="k c"></i><div class="bz"><div class="scr"><div class="isl"></div><div class="sbar"><b>9:41</b><span class="sic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .4C5.2.4 2.7 1.5.8 3.3L2 4.6a8.6 8.6 0 0 1 6-2.4zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.7 6.7 0 0 0 8 4a6.7 6.7 0 0 0-4.6 1.8l1.2 1.3c.9-.8 2.1-1.3 3.4-1.3zM8 9.4l2.2-2.3A3.2 3.2 0 0 0 8 6.3c-.9 0-1.6.3-2.2.8z"/></svg><span class="bat"><i></i></span></span></div><div class="ahd"><img src="${LOGO}" alt=""><span>Flash Studio</span></div><div class="bar">${[0,1,2,3,4].map(()=>'<span><i></i></span>').join('')}</div><div class="tl"><small id="phS">ÉTAPE 1 · IDÉE</small><span id="phT">Trouver l'idée</span></div><div class="pc"><div class="h"><i></i><i></i><i></i><b id="phW">Claude</b></div><div class="tx" id="phX"></div></div><div class="strip"><div class="trk">${HITS.concat(HITS).map((h,i)=>`<div><img style="animation-delay:-${(i%5)*0.8}s" src="${h.img}" alt=""><small>${esc(h.v)}</small></div>`).join('')}</div></div><div class="chips"><em>1 épisode</em><em>1 min 30</em><em>30 plans · 2 à 4 s</em></div><div class="cp" id="phC">Copier le prompt</div><div class="hind"><i></i></div><div class="glr"></div></div></div></div></div></div>
+    <div class="stage rv"><div class="phw"><div class="phone" id="phone"><i class="k a"></i><i class="k v1"></i><i class="k v2"></i><i class="k p"></i><i class="k c"></i><div class="bz"><div class="scr"><div class="isl"></div><div class="sbar"><b class="clk">${nowHM()}</b><span class="sic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .4C5.2.4 2.7 1.5.8 3.3L2 4.6a8.6 8.6 0 0 1 6-2.4zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.7 6.7 0 0 0 8 4a6.7 6.7 0 0 0-4.6 1.8l1.2 1.3c.9-.8 2.1-1.3 3.4-1.3zM8 9.4l2.2-2.3A3.2 3.2 0 0 0 8 6.3c-.9 0-1.6.3-2.2.8z"/></svg><span class="bat"><i></i></span></span></div><div class="ahd"><img src="${LOGO}" alt=""><span>Flash Studio</span></div><div class="bar">${[0,1,2,3,4].map(()=>'<span><i></i></span>').join('')}</div><div class="tl"><small id="phS">ÉTAPE 1 · IDÉE</small><span id="phT">Trouver l'idée</span></div><div class="pc"><div class="h"><i></i><i></i><i></i><b id="phW">Claude</b></div><div class="tx" id="phX"></div></div><div class="strip"><div class="trk">${HITS.concat(HITS).map((h,i)=>`<div><img style="animation-delay:-${(i%5)*0.8}s" src="${h.img}" alt=""><small>${esc(h.v)}</small></div>`).join('')}</div></div><div class="chips"><em>1 épisode</em><em>1 min 30</em><em>30 plans · 2 à 4 s</em></div><div class="cp" id="phC">Copier le prompt</div><div class="hind"><i></i></div><div class="glr"></div></div></div></div></div></div>
   </section>
   <div class="marq" aria-hidden="true"><div class="t">${Array(2).fill(['Claude','ChatGPT','Grok Imagine','Google Flow','Flova AI','CapCut Pro','TikTok','YouTube','Facebook'].map(x=>`<span>${x}</span>`).join('')).join('')}</div></div>
 
@@ -810,6 +810,7 @@ function imgClick(b, s){
   if(b.dataset.idl){ dlImg(b.dataset.idl, b.dataset.iname||'image'); return true; }
   if(b.dataset.irm && s){ const t = b.dataset.irm; confirmBox('Retirer cette image ?', async () => { await IDB.del(ikey(s,t)).catch(()=>{}); save(); render(); }); return true; }
   return false; }
+function nowHM(){ const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
 /* ---------- éditeur ---------- */
 function refaireBlk(s){ return blk('La vidéo à refaire', '1. Copie le lien de la vidéo (TikTok, YouTube, Facebook…). 2. Colle-le dans un de ces sites et copie le texte obtenu. 3. Colle ce texte dans la case ci-dessous : il s\'ajoute tout seul au prompt. 4. Copie le prompt et colle-le dans Claude.', scriptSites() + `<div class="fields" style="margin-top:16px">${field('transcript','Colle ici le texte récupéré','Il s\'ajoute automatiquement dans le prompt « Adapter un script récupéré » juste en dessous.','area')}</div>`)
    + prompt('adapt','PROMPT 1','Adapter un script récupéré','À coller dans Claude, avec la transcription',P.adapt(s),[])
@@ -1162,6 +1163,7 @@ function confetti(){ if(RM) return; emit(innerWidth*.25, innerHeight*.35, 70, 11
 
 /* ---------- démarrage ---------- */
 render();
+(function clk(){ const d = new Date(), t = nowHM(); document.querySelectorAll('.clk').forEach(e => { if(e.textContent !== t) e.textContent = t; }); setTimeout(clk, 1000 * (60 - d.getSeconds()) + 50); })();
 const sp = $('#splash'); let seen = false; try{ seen = sessionStorage.getItem('fsplash') === '1'; sessionStorage.setItem('fsplash','1'); }catch(e){}
 if(RM || seen) sp.classList.add('out'); else setTimeout(()=>sp.classList.add('out'), 1700);
 
