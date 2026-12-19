@@ -31,7 +31,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--y);outline-offset:3px;border-radius:10px}
 ::selection{background:var(--y);color:#111}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hero h1 .w{opacity:1!important;transform:none!important}.phw{-webkit-animation:sway 12s ease-in-out infinite!important;animation:sway 12s ease-in-out infinite!important}.trk{-webkit-animation:trk 18s linear infinite!important;animation:trk 18s linear infinite!important}}
+/* animations toujours actives, même si Windows coupe les effets d'animation (choix de Sidiki) */
 </style>
 </head>
 <body>
@@ -87,6 +87,13 @@ html,body{overflow-x:clip;max-width:100%}
 .btn.gl::before{background:radial-gradient(160px circle at var(--bx) var(--by),rgba(245,184,0,.22),transparent 60%)}
 .btn.gl:hover{border-color:rgba(245,184,0,.5);box-shadow:0 14px 30px -18px rgba(0,0,0,.8)}
 .btn.sm{min-height:44px;padding:10px 16px;font-size:14px;border-radius:13px}
+/* boutons importants : reflet qui passe, halo qui respire */
+.btn:not(.gl):not(.ok)::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;z-index:-1;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:shine 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,62%{left:-60%}100%{left:130%}}
+.btn:not(.gl):hover{transform:translateY(-3px) scale(1.03)}
+.cta .btn.mag,.plan .btn:not(.gl),.newc{animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{box-shadow:0 10px 30px -14px rgba(245,184,0,.7)}50%{box-shadow:0 14px 44px -8px rgba(245,184,0,1),0 0 0 6px rgba(245,184,0,.12)}}
+.hd2 h2 em,.sec h2 em{background:linear-gradient(100deg,var(--y2),var(--y) 40%,#fff6c8 50%,var(--y3) 60%,var(--y2));-webkit-background-clip:text;background-clip:text;color:transparent;background-size:250% 100%;animation:sheen 6s linear infinite}
 .btn.ok{background:linear-gradient(135deg,#4ade80,var(--ok));color:#04140a;box-shadow:0 10px 30px -12px rgba(34,197,94,.8)}
 .ripple{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.55);animation:rip .6s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(3);opacity:0}}
@@ -326,7 +333,9 @@ main{max-width:1440px;margin:0 auto;padding:0 max(3vw,16px) 120px}
 @-webkit-keyframes hitIn{from{-webkit-transform:translateY(20px)}to{-webkit-transform:none}}
 .hit img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;transition:transform .8s cubic-bezier(.2,.9,.2,1)}
 .hit:hover{border-color:rgba(245,184,0,.6);box-shadow:0 30px 60px -24px rgba(245,184,0,.35)}
-.hit:hover img{transform:scale(1.06)}
+.hit img{animation:kb 11s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-1.7s)}@keyframes kb{from{transform:scale(1)}to{transform:scale(1.07) translateY(-1.5%)}}
+.hit::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:50%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.16),transparent);transform:skewX(-18deg);animation:shine 7s ease-in-out infinite;animation-delay:calc(var(--i)*.6s);pointer-events:none}
+.hit:hover{transform:translateY(-6px)}
 .hit .vw{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);border:1px solid rgba(245,184,0,.45);border-radius:10px;padding:5px 10px;font-size:13px}
 .hit .vw b{font:900 16px Montserrat;color:var(--y)}
 .hit .nm{position:absolute;left:0;right:0;bottom:0;padding:40px 14px 14px;background:linear-gradient(transparent,rgba(0,0,0,.9));font:800 15px Montserrat;display:grid;gap:2px}
@@ -472,7 +481,7 @@ const PHOTO = "data:image/webp;base64,UklGRpwPAQBXRUJQVlA4IJAPAQBw+wSdASqEA4QDPm
 (()=>{ const L=document.getElementById('logo'), N=8, W=77, w=W/N; let h=''; for(let i=0;i<N;i++){ const dy=(i%2?1:-1)*(14+(i%3)*6), r=(i%2?1:-1)*(8+i*2); h+='<i style="left:'+(i*w)+'px;width:'+(w+0.6)+'px;background-image:url('+LOGO_HD+');background-position:-'+(i*w)+'px 0;--dy:'+dy+'px;--r:'+r+'deg;-webkit-animation-delay:'+(i*0.06)+'s;animation-delay:'+(i*0.06)+'s"></i>'; } h+='<u style="background-image:url('+LOGO_HD+');-webkit-animation-delay:.42s;animation-delay:.42s"></u><b style="-webkit-mask-image:url('+LOGO+');mask-image:url('+LOGO+')"></b>'; L.innerHTML=h; })();
 (()=>{ let t='visiteur'; try{ const k = localStorage.getItem('flash.token'); if(k){ const p = JSON.parse(atob(k.split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))); if(p && (p.until === 0 || p.until > Date.now())) t = p.tier; } }catch(e){} document.body.classList.add('t-'+t); const j=document.getElementById('hdJoin'); if(j){ j.addEventListener('click', e=>{ const o=document.getElementById('offres'); if(o){ e.preventDefault(); o.scrollIntoView({behavior:'smooth'}); } else { e.preventDefault(); DB.cur=null; if(typeof render==='function'){ render(); setTimeout(()=>{ const o2=document.getElementById('offres'); if(o2) o2.scrollIntoView({behavior:'smooth'}); },60); } } }); } })();
 document.getElementById('splashLogo').src = LOGO_HD; 
-const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RM = false;
 
 /* ---------- stockage ---------- */
 const KEY = 'flashstudio.v1';
