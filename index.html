@@ -488,10 +488,10 @@ main{max-width:1440px;margin:0 auto;padding:0 max(3vw,16px) 120px}
 @keyframes sheen2{from{background-position:200% 0}to{background-position:-200% 0}}
 .topbar em{position:relative;margin-left:auto;padding-left:12px;font:700 12px Montserrat;font-style:normal;color:var(--y);background:var(--bg);border-radius:6px;padding:2px 8px}
 /* suivre */
-.follow{margin-top:80px;padding:clamp(26px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;background:radial-gradient(120% 140% at 100% 100%,rgba(245,184,0,.22),transparent 55%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
+.follow{margin-top:80px;padding:clamp(26px,4vw,48px);display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.2fr);gap:24px;align-items:center;background:radial-gradient(120% 140% at 100% 100%,rgba(245,184,0,.22),transparent 55%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
 .follow h2{font-size:clamp(28px,3.6vw,42px);font-weight:900}.follow p{color:#cfccc5;margin:10px 0 0;max-width:48ch}
-.soc{display:flex;gap:10px;flex-wrap:wrap}
-@media(max-width:760px){.follow{grid-template-columns:1fr}}
+.soc{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:760px){.follow{grid-template-columns:1fr}.follow .soc{justify-content:flex-start}}
 .ft{margin-top:60px;padding:26px 0;border-top:1px solid var(--line);display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;align-items:center;color:var(--mut);font-size:13.5px}
 .ft img{height:24px}
 </style>
