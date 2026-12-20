@@ -217,6 +217,27 @@ body.live .livebtn .ld{background:#fff;animation:lpulse 1.2s ease-in-out infinit
 .sedit .say{font-size:13px;color:var(--y);margin:6px 0 0}
 .partb{display:inline-block;font:900 10.5px Montserrat;letter-spacing:.08em;color:#0b0b0b;background:var(--y);border-radius:6px;padding:3px 7px;margin-right:8px;vertical-align:middle}
 .nextp{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid rgba(245,184,0,.45);background:linear-gradient(120deg,rgba(245,184,0,.12),rgba(255,255,255,.02))}
+
+/* ===== espace élève ===== */
+.esp{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-top:18px}
+.emod{border-radius:18px;overflow:hidden;padding:0;transition:transform .35s,box-shadow .35s}
+.emod:hover{transform:translateY(-6px);box-shadow:0 24px 50px -24px rgba(245,184,0,.45)}
+.ecov{display:block;position:relative;aspect-ratio:16/9;overflow:hidden}
+.ecov img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s}
+.emod:hover .ecov img{transform:scale(1.05)}
+.emod.lock .ecov img{filter:brightness(.55) saturate(.8)}
+.elk{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;text-shadow:0 4px 20px #000}
+.einfo{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.einfo b{font:800 16px Montserrat}
+.emeta{font-size:13px;color:var(--mut)}
+.emod.ok .emeta{color:var(--y)}
+.edots{display:flex;gap:6px;flex-wrap:wrap}
+.edots button{width:22px;height:8px;border-radius:9px;border:0;background:rgba(255,255,255,.12);cursor:pointer;padding:0}
+.edots button.on{background:linear-gradient(90deg,#ffd75a,#F5B800);box-shadow:0 0 10px rgba(245,184,0,.5)}
+.esum{display:flex;align-items:center;gap:18px;padding:16px 20px;border-radius:16px;margin-top:16px}
+.esum > b{font:900 34px Montserrat;color:var(--y)}
+.esum > div{flex:1} .esum span{font-size:14px;color:var(--mut)} .esum em{font-style:normal;font-size:13.5px;color:var(--mut)}
+.esum .mb{height:8px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden} .esum .mb span{display:block;height:100%;background:linear-gradient(90deg,#ffd75a,#F5B800)}
 /* ===== SUIVI ===== */
 .track{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
 .track .tk{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font:700 12.5px Poppins;color:var(--mut)}
@@ -1039,6 +1060,17 @@ async function nextPart(s){ const n = newSeries(); const keep = ['title','video'
   n.step = 1;
   try{ for(const c of n.chars){ if(!c.id) continue; const v = await IDB.get(ikey(s, 'c'+c.id)); if(v && v.blob) await IDB.put(n.id + ':c' + c.id, v); } }catch(e){}
   DB.series.push(n); save(); openSeries(n.id); toast('Partie ' + part + ' créée : mêmes personnages, mêmes planches. Écris la suite ✓'); }
+
+/* ===== espace élève ===== */
+const MODS = [['0','Bienvenue',5],['1','L\'histoire avec l\'IA',6],['2','Personnages et décors',5],['3','Vidéos IA plan par plan',8],['4','Montage CapCut',5],['5','Publication et bannière',4],['6','Grandir ton compte',3],['7','Gagner de l\'argent',4],['B','Bonus et démo complète',9]];
+function espHTML(){ const el = (accInfo()||{}).tier === 'eleve' && hasAccess(); DB.prog = DB.prog || {};
+  const tot = MODS.reduce((a,m) => a + m[2], 0), done = MODS.reduce((a,m) => a + Math.min(m[2], DB.prog[m[0]]||0), 0);
+  return `${el ? `<div class="esum glass"><b>${Math.round(done/tot*100)}%</b><div><span>de la formation terminée</span><div class="mb"><span style="width:${Math.round(done/tot*100)}%"></span></div></div><em>${done} leçon${done>1?'s':''} sur ${tot}</em></div>` : ''}
+  <div class="esp">${MODS.map(([k,t,n]) => { const d = Math.min(n, DB.prog[k]||0);
+    return `<div class="emod glass ${el?'':'lock'} ${el && d>=n ? 'ok':''}"><a class="ecov" href="${LINKS.formation}" target="_blank" rel="noopener"><img src="p/m/module_${k}.jpg" alt="${esc(t)}" loading="lazy">${el ? '' : '<span class="elk">🔒</span>'}</a>
+    <div class="einfo"><b>${esc(t)}</b>${el ? `<div class="edots">${Array.from({length:n},(_,i)=>`<button type="button" class="${i<d?'on':''}" data-prog="${k}:${i+1}" aria-label="Leçon ${i+1}"></button>`).join('')}</div><span class="emeta">${d}/${n} leçons${d>=n?' · terminé ✓':''}</span>` : `<span class="emeta">${n} leçon${n>1?'s':''} · réservé aux élèves</span>`}</div></div>`; }).join('')}
+  <div class="emod glass ok"><button type="button" class="ecov" data-new="1" style="border:0;padding:0;width:100%;background:none;cursor:pointer"><img src="p/m/module_S.jpg" alt="Flash Studio" loading="lazy"></button><div class="einfo"><b>Flash Studio</b><span class="emeta">Inclus à vie · crée ta série</span></div></div></div>
+  ${el ? '<p class="sub" style="margin-top:12px">Touche les points pour noter les leçons que tu as terminées. Touche une affiche pour ouvrir la formation.</p>' : `<div class="cta" style="margin-top:18px"><a class="btn mag" href="${LINKS.formation}" target="_blank" rel="noopener">Rejoindre la formation ${ARROW}</a></div>`}`; }
 /* ===== suivi de la série ===== */
 function trackHTML(s, c){ c = c || {}; const N = (s.vplans && s.vplans.length) || Math.min(Math.max(parseInt(s.nplans,10) || MAXP(s), 1), 80); const nc = s.chars.filter(x => (x.n||'').trim()).length; const vd = Object.values(s.vdone||{}).filter(Boolean).length; const doneN = STEPS.filter(x=>s.done[x.k]).length;
   const tk = (lab, a, b) => `<span class="tk ${b && a>=b ? 'ok':''}">${lab} <b>${a}/${b}</b><span class="mb"><span style="width:${b?Math.min(100,Math.round(a/b*100)):0}%"></span></span></span>`;
@@ -1114,7 +1146,7 @@ function home(){ setTimeout(() => { fillSites(); loadTrends(); loadRef(); }, 300
     <div class="tools">${TOOLS.map((t,i) => { const u = t.k==='flow' ? flowUrl() : t.u; return `<div class="glass spot tool rv" style="transition-delay:${(i%3)*.08}s"><div class="tt"><span class="lg">${esc(t.n[0])}</span><div><b>${esc(t.n)}</b><div class="bd">${esc(t.b)}</div></div></div><p>${esc(t.p)}</p>${t.note ? `<span class="nt">${esc(t.note)}</span>` : ''}${u ? `<a class="lk" href="${u}" target="_blank" rel="noopener">${esc(t.l)} ${ARROW}</a>` : ''}</div>`; }).join('')}</div>
   </section>
 
-  <section class="sec" id="regles"><div class="hd2 rv"><h2>Mes <em>règles d'or</em></h2><p>Ce que j'ai appris en produisant mes séries. Réservées aux élèves de la formation.</p></div>
+  <section class="sec" id="espace"><div class="hd2 rv"><h2>Mon <em>espace élève</em></h2><p>Les 9 modules de la formation Mini-Séries Virales, et Flash Studio inclus à vie.</p></div><div id="espbox">${espHTML()}</div></section><section class="sec" id="regles"><div class="hd2 rv"><h2>Mes <em>règles d'or</em></h2><p>Ce que j'ai appris en produisant mes séries. Réservées aux élèves de la formation.</p></div>
     <div id="rulesbox">${rulesHTML()}</div>
   </section>
 
@@ -1447,6 +1479,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button, [data-go]'); if(!b) return;
   if(b.classList.contains('btn')) ripple(b, e);
   const s = S();
+  if(b.dataset.prog){ const [k,v] = b.dataset.prog.split(':'); DB.prog = DB.prog || {}; DB.prog[k] = (DB.prog[k] == +v) ? +v-1 : +v; save(); const eb = document.getElementById('espbox'); if(eb) eb.innerHTML = espHTML(); return; }
   if(b.dataset.nextp && s) return nextPart(s);
   if(b.dataset.comptes){ VIEW = 'comptes'; DB.cur = null; save(); render(); window.scrollTo({top:0}); return; }
   if(b.dataset.ktest) return testKey(b.dataset.ktest, b);
