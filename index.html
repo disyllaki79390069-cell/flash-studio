@@ -215,6 +215,8 @@ body.live .livebtn .ld{background:#fff;animation:lpulse 1.2s ease-in-out infinit
 .sedit textarea{width:100%;min-height:96px;resize:vertical;font:500 14px/1.6 Poppins;color:#e8e8ee;background:#0b0b0f;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .sedit textarea:focus{border-color:var(--y);outline:none}
 .sedit .say{font-size:13px;color:var(--y);margin:6px 0 0}
+.partb{display:inline-block;font:900 10.5px Montserrat;letter-spacing:.08em;color:#0b0b0b;background:var(--y);border-radius:6px;padding:3px 7px;margin-right:8px;vertical-align:middle}
+.nextp{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid rgba(245,184,0,.45);background:linear-gradient(120deg,rgba(245,184,0,.12),rgba(255,255,255,.02))}
 /* ===== SUIVI ===== */
 .track{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
 .track .tk{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font:700 12.5px Poppins;color:var(--mut)}
@@ -910,7 +912,7 @@ async function refsFor(s, text){ const R = []; const low = String(text||'').toLo
 async function putImg(s, t, blob, name){ await IDB.put(ikey(s, t), {blob, name: name || t, at: Date.now()}); }
 /* --- génération : texte --- */
 const BUSY = {};
-const GLAB = {idee:'Claude cherche tes 10 idées', monidee:'Claude transforme ton idée', adapt:'Claude refait l\'histoire', suite:'Claude écrit la partie 2', histoire:'Claude écrit ton histoire', script:'Claude écrit ton découpage', hook:'Claude soigne l\'accroche et la fin', fiches:'Claude crée tes personnages', images:'Claude écrit les prompts des images', fix:'Claude corrige le plan', ban:'Claude prépare ta bannière', desc:'Claude écrit ta description', cont:'Claude écrit ta contestation', corr:'Claude corrige', vid:'Claude écrit les prompts vidéo'};
+const GLAB = {idee:'Claude cherche tes 10 idées', monidee:'Claude transforme ton idée', adapt:'Claude refait l\'histoire', suite:'Claude écrit la suite', histoire:'Claude écrit ton histoire', script:'Claude écrit ton découpage', hook:'Claude soigne l\'accroche et la fin', fiches:'Claude crée tes personnages', images:'Claude écrit les prompts des images', fix:'Claude corrige le plan', ban:'Claude prépare ta bannière', desc:'Claude écrit ta description', cont:'Claude écrit ta contestation', corr:'Claude corrige', vid:'Claude écrit les prompts vidéo'};
 function gprog(id, out){ const box = document.getElementById('go_'+id); if(!box) return; const s = S(); const N = Math.max(1, (s && parseInt(s.nplans,10)) || MAXP(s)); let p, sub;
   if(['script','vid','images'].includes(id)){ const m = [...out.matchAll(/(?:^|\n)\s*(?:#{1,6}\s*|[*_]{1,3})?\s*Plan\s*(\d{1,3})/gi)].map(x => +x[1]); const k = m.length ? Math.max(...m) : 0; p = Math.min(99, Math.round(k / N * 100)); sub = k ? `Plan ${k} sur environ ${N}` : 'Claude prépare les scènes…'; }
   else if(id === 'fiches'){ const L = s.chars.filter(c => (c.n||'').trim()); const k = L.filter(c => out.toLowerCase().includes(c.n.trim().toLowerCase())).length; p = Math.min(99, Math.round(k / Math.max(1,L.length) * 100)); sub = `Personnage ${k} sur ${L.length}`; }
@@ -1024,6 +1026,19 @@ function sedit(s){ const src = (s.gout && s.gout.script) || s.sreply || ''; cons
   <div class="cta" style="margin-top:14px"><button type="button" class="btn" data-ssave="1">Enregistrer mes modifications</button><button type="button" class="btn gl sm" data-sreset="1">Recoller un autre script</button></div>
   ${s.sdirty ? prompt('sfix','MON SCRIPT','Envoyer ma version à Claude','À coller dans Claude, dans la même conversation',SFIX(s),[]) : ''}` : ''}</section>`; }
 function SFIX(s){ return 'J\'ai modifié mon script. Remplace ton script précédent par cette version, à la lettre, et utilise-la pour toutes les étapes suivantes (personnages, images, vidéos). Réponds seulement « Script mis à jour ».\n\n' + (s.splans||[]).map(x => `Plan ${x.n}${x.t ? ' – ' + x.t : ''}\n${x.p}`).join('\n\n'); }
+
+/* ===== partie suivante ===== */
+async function nextPart(s){ const n = newSeries(); const keep = ['title','video','img','univers','sous','culture','cpt','mode','public','lieu','themes','heroine','glam','episodes','dsec','fiche','hashtags','mix','mixf','plat','yt','format','acc','depart'];
+  keep.forEach(k => { if(s[k] !== undefined) n[k] = JSON.parse(JSON.stringify(s[k])); });
+  const part = (s.part || 1) + 1; n.part = part; n.prev = s.id;
+  n.title = String(s.title || 'Ma série').replace(/\s*·\s*Partie\s+\d+$/i, '') + ' · Partie ' + part;
+  n.chars = JSON.parse(JSON.stringify(s.chars || []));
+  n.depart = 'suite'; n.suiteTxt = (s.gout && (s.gout.script || s.gout.histoire)) || s.sreply || s.vreply || '';
+  n.suiteChars = n.chars.filter(c => (c.n||'').trim()).map(c => c.n.trim() + (c.r ? ' (' + c.r.trim() + ')' : '')).join(', ');
+  if(s.chat && s.chat.length) n.chat = JSON.parse(JSON.stringify(s.chat));
+  n.step = 1;
+  try{ for(const c of n.chars){ if(!c.id) continue; const v = await IDB.get(ikey(s, 'c'+c.id)); if(v && v.blob) await IDB.put(n.id + ':c' + c.id, v); } }catch(e){}
+  DB.series.push(n); save(); openSeries(n.id); toast('Partie ' + part + ' créée : mêmes personnages, mêmes planches. Écris la suite ✓'); }
 /* ===== suivi de la série ===== */
 function trackHTML(s, c){ c = c || {}; const N = (s.vplans && s.vplans.length) || Math.min(Math.max(parseInt(s.nplans,10) || MAXP(s), 1), 80); const nc = s.chars.filter(x => (x.n||'').trim()).length; const vd = Object.values(s.vdone||{}).filter(Boolean).length; const doneN = STEPS.filter(x=>s.done[x.k]).length;
   const tk = (lab, a, b) => `<span class="tk ${b && a>=b ? 'ok':''}">${lab} <b>${a}/${b}</b><span class="mb"><span style="width:${b?Math.min(100,Math.round(a/b*100)):0}%"></span></span></span>`;
@@ -1201,7 +1216,7 @@ function stepBody(s, k){
   case 'idee': if(s.depart==='refaire') return tip('Ouvre une nouvelle conversation dans Claude et garde-la pour toute la série : Claude se souviendra de ton histoire et de tes personnages.') + refaireBlk(s) + blk('Le titre de ta série', '', `<div class="fields">${field('title','Titre de ta série','Il sert pour la bannière, le titre et la description.')}</div>`);
    if(s.depart==='suite') return tip('Ouvre une nouvelle conversation dans Claude et garde-la pour toute la série : Claude se souviendra de ton histoire et de tes personnages.')
    + blk('Ta partie 1', 'Récupère les paroles de ta vidéo avec un de ces sites (colle le lien de TA vidéo), puis décris tes personnages : Claude écrira la suite avec exactement les mêmes.', scriptSites() + `<div class="fields" style="margin-top:16px">${field('suiteTxt','Les paroles de ta partie 1','Colle le texte récupéré. Il s\'ajoute tout seul au prompt juste en dessous.','area')}</div><div class="fields">${field('suiteChars','Tes personnages','Leur nom et leur apparence. Ex. Mangolamine, mangue mûre, costume bleu ; Fraisatou, fraise, robe rouge.','area')}</div><div class="fields">${field('title','Titre de ta série','Le même titre que ta partie 1.')}</div>`)
-   + prompt('suite','PROMPT 1','Écrire la partie 2','À coller dans Claude, avec des captures de ta partie 1',P.suite(s),[])
+   + prompt('suite','PROMPT 1','Écrire la partie '+(s.part||2),'À coller dans Claude, avec des captures de ta partie 1',P.suite(s),[])
    + tip('Joins aussi 3 à 5 captures d\'écran de ta partie 1 avec le prompt : Claude gardera les mêmes visages, les mêmes tenues et le même style. Ensuite, passe directement à l\'étape « Script » : ta partie 2 est déjà écrite.')
    + sec('extraits',s);
    if(s.depart==='monidee') return tip('Ouvre une nouvelle conversation dans Claude et garde-la pour toute la série : Claude se souviendra de ton histoire et de tes personnages.')
@@ -1214,7 +1229,7 @@ function stepBody(s, k){
    + blk('L\'idée que je choisis', 'Recopie ici le numéro et le titre de l\'idée que tu gardes : elle sera ajoutée au prompt suivant.', `<div class="fields">${field('idea','Mon idée','Ex. 1, « La Bonne »')}${field('title','Titre de ta série','Le titre de l\'idée choisie. Il sert pour la bannière, le titre et la description.')}</div>`)
    + sec('accroche',s)
    + tip('Tu as déjà ton idée, tu préfères refaire une vidéo qui cartonne, ou faire la suite d\'une de tes vidéos ? Choisis-le en haut de l\'étape « Ma série », dans « Comment tu pars ? ».');
-  case 'histoire': return (s.depart==='monidee' ? tip('Tu pars de ton idée : ton histoire est déjà écrite par le prompt « Transformer mon idée en histoire ». Passe directement à l\'étape « Script ».', true) : '') + (s.depart==='suite' ? tip('Tu fais la suite d\'une vidéo : ta partie 2 est déjà écrite par le prompt « Écrire la partie 2 ». Passe directement à l\'étape « Script ».', true) : '') + ((s.depart!=='suite' && s.depart!=='monidee' && (s.depart==='refaire' || (s.transcript||'').trim())) ? tip('Tu as récupéré le script d\'une vidéo : ton histoire est déjà écrite par le prompt « Adapter un script récupéré ». Passe directement à l\'étape « Script ».', true) : '') + prompt('histoire','PROMPT 2','Écrire l\'histoire complète','À coller dans Claude',P.histoire(s),REQ.histoire)
+  case 'histoire': return (s.depart==='monidee' ? tip('Tu pars de ton idée : ton histoire est déjà écrite par le prompt « Transformer mon idée en histoire ». Passe directement à l\'étape « Script ».', true) : '') + (s.depart==='suite' ? tip('Tu fais la suite d\'une vidéo : ta partie '+(s.part||2)+' est déjà écrite par le prompt « Écrire la partie 2 ». Passe directement à l\'étape « Script ».', true) : '') + ((s.depart!=='suite' && s.depart!=='monidee' && (s.depart==='refaire' || (s.transcript||'').trim())) ? tip('Tu as récupéré le script d\'une vidéo : ton histoire est déjà écrite par le prompt « Adapter un script récupéré ». Passe directement à l\'étape « Script ».', true) : '') + prompt('histoire','PROMPT 2','Écrire l\'histoire complète','À coller dans Claude',P.histoire(s),REQ.histoire)
    + tip('Si l\'IA te propose une suite ou d\'autres épisodes, ne réponds pas : passe directement au script.');
   case 'script': return budget(s) + prompt('script','PROMPT 3','Le script en scènes et en plans','À coller dans Claude',P.script(s),REQ.script)
    + prompt('hook','PROMPT 10','L\'accroche et la fin','À coller dans Claude',P.hook(s),REQ.hook) + sedit(s)
@@ -1265,7 +1280,7 @@ function editor(){
   const doneN = STEPS.filter(x=>s.done[x.k]).length;
   const fillH = STEPS.length>1 ? (i/(STEPS.length-1))*100 : 0;
   app.innerHTML = `<div class="ed">
-   <aside class="glass side"><div class="st">${esc(s.title || 'Série sans titre')}</div><div class="sm">${doneN} étape${doneN>1?'s':''} sur ${STEPS.length} terminée${doneN>1?'s':''}</div>
+   <aside class="glass side"><div class="st">${(s.part||1) > 1 ? `<span class="partb">PARTIE ${s.part}</span>` : ''}${esc(s.title || 'Série sans titre')}</div><div class="sm">${doneN} étape${doneN>1?'s':''} sur ${STEPS.length} terminée${doneN>1?'s':''}</div>
     <ol class="tline"><span class="fill" style="height:calc(${fillH}% - ${fillH/100*28}px)"></span>${STEPS.map((x,j)=>`<li class="${j===i?'on':''} ${s.done[x.k]?'dn':''}"><button type="button" data-step="${j}" ${j===i?'aria-current="step"':''}><span class="dot">${s.done[x.k]?'✓':j}</span><span class="lb">${esc(x.t)}</span></button></li>`).join('')}</ol></aside>
    <div class="anim" id="stage"><div class="topbar"><span style="width:${Math.round(doneN/STEPS.length*100)}%"></span><em>${Math.round(doneN/STEPS.length*100)}% de ta série</em></div>
     <div class="sp-head"><span class="big">${String(i).padStart(2,'0')}</span><div><h2>${esc(st.t)}</h2><p>${esc(st.k==='idee' && s.depart==='refaire' ? 'La vidéo à refaire : son script, puis la même histoire avec tes personnages.' : st.k==='idee' && s.depart==='suite' ? 'Ta partie 1 et ses personnages, pour écrire la suite.' : st.k==='idee' && s.depart==='monidee' ? 'Ton idée, transformée en histoire complète avec ma méthode.' : st.d)}${i>0?` Outil vidéo : ${esc(VIDEO[s.video].b)}.`:''}</p></div></div>
@@ -1273,7 +1288,7 @@ function editor(){
     ${stepBody(s, st.k)}
     ${corrBlk(s, st.k)}
     ${notes(st.k)}
-    <section class="glass fin"><label><input type="checkbox" data-done="${st.k}" ${s.done[st.k]?'checked':''}>Étape terminée</label><div class="navs">${i>0?`<button class="btn gl" type="button" data-step="${i-1}">← ${esc(STEPS[i-1].t)}</button>`:''}${i<STEPS.length-1?`<button class="btn mag" type="button" data-step="${i+1}">${esc(STEPS[i+1].t)} ${ARROW}</button>`:`<button class="btn" type="button" data-go="home">Terminer ${ARROW}</button>`}</div></section>
+    ${st.k === 'publier' || st.k === 'proteger' || st.k === 'montage' ? `<section class="glass blk nextp"><div><h3 style="margin:0">Ta partie ${(s.part||1)+1} ?</h3><p class="sub" style="margin:6px 0 0">Ta série marche ? Crée la suite en un geste : mêmes personnages, mêmes planches, même univers. Claude reprend là où l'épisode s'arrête.</p></div><button type="button" class="btn mag" data-nextp="1">➕ Créer la partie ${(s.part||1)+1}</button></section>` : ''}<section class="glass fin"><label><input type="checkbox" data-done="${st.k}" ${s.done[st.k]?'checked':''}>Étape terminée</label><div class="navs">${i>0?`<button class="btn gl" type="button" data-step="${i-1}">← ${esc(STEPS[i-1].t)}</button>`:''}${i<STEPS.length-1?`<button class="btn mag" type="button" data-step="${i+1}">${esc(STEPS[i+1].t)} ${ARROW}</button>`:`<button class="btn" type="button" data-go="home">Terminer ${ARROW}</button>`}</div></section>
    </div></div>`;
   const first = Object.keys(PT).find(k => !['perso','format','devis'].includes(k)) || Object.keys(PT)[0];
   $('#dock').innerHTML = (first ? `<button class="btn gl" type="button" data-copy="${first}">${COPY}Copier</button>` : '') + (i<STEPS.length-1 ? `<button class="btn" type="button" data-step="${i+1}">${esc(STEPS[i+1].t)} ${ARROW}</button>` : `<button class="btn" type="button" data-go="home">Terminer</button>`);
@@ -1432,6 +1447,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button, [data-go]'); if(!b) return;
   if(b.classList.contains('btn')) ripple(b, e);
   const s = S();
+  if(b.dataset.nextp && s) return nextPart(s);
   if(b.dataset.comptes){ VIEW = 'comptes'; DB.cur = null; save(); render(); window.scrollTo({top:0}); return; }
   if(b.dataset.ktest) return testKey(b.dataset.ktest, b);
   if(b.dataset.krm){ delete KEYS[b.dataset.krm]; if(KEYS.img === b.dataset.krm) delete KEYS.img; saveKeys(); toast('Clé retirée.'); return comptes(); }
