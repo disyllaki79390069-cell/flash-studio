@@ -1062,7 +1062,7 @@ async function nextPart(s){ const n = newSeries(); const keep = ['title','video'
   DB.series.push(n); save(); openSeries(n.id); toast('Partie ' + part + ' créée : mêmes personnages, mêmes planches. Écris la suite ✓'); }
 
 /* ===== espace élève ===== */
-const MODS = [['0','Bienvenue',5],['1','L\'histoire avec l\'IA',6],['2','Personnages et décors',5],['3','Vidéos IA plan par plan',8],['4','Montage CapCut',5],['5','Publication et bannière',4],['6','Grandir ton compte',3],['7','Gagner de l\'argent',4],['B','Bonus et démo complète',9]];
+const MODS = [['0','Bienvenue',5],['1','L\'histoire avec l\'IA',6],['2','Personnages et décors',5],['3','Vidéos IA plan par plan',8],['4','Montage CapCut',5],['5','Publication et bannière',4],['6','Grandir ton compte',3],['7','Monétise tes réseaux sociaux',4],['B','Bonus et démo complète',9]];
 function espHTML(){ const el = (accInfo()||{}).tier === 'eleve' && hasAccess(); DB.prog = DB.prog || {};
   const tot = MODS.reduce((a,m) => a + m[2], 0), done = MODS.reduce((a,m) => a + Math.min(m[2], DB.prog[m[0]]||0), 0);
   return `${el ? `<div class="esum glass"><b>${Math.round(done/tot*100)}%</b><div><span>de la formation terminée</span><div class="mb"><span style="width:${Math.round(done/tot*100)}%"></span></div></div><em>${done} leçon${done>1?'s':''} sur ${tot}</em></div>` : ''}
