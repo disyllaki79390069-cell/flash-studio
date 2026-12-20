@@ -220,6 +220,7 @@ body.live .livebtn .ld{background:#fff;animation:lpulse 1.2s ease-in-out infinit
 
 /* ===== espace élève ===== */
 .esp{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-top:18px}
+@media(min-width:900px){.esp{grid-template-columns:repeat(2,1fr);gap:26px}.esp .einfo b{font-size:19px}}@media(min-width:1200px){.esp{grid-template-columns:repeat(3,1fr)}}
 .emod{border-radius:18px;overflow:hidden;padding:0;transition:transform .35s,box-shadow .35s}
 .emod:hover{transform:translateY(-6px);box-shadow:0 24px 50px -24px rgba(245,184,0,.45)}
 .ecov{display:block;position:relative;aspect-ratio:16/9;overflow:hidden}
@@ -758,7 +759,7 @@ const HITS = [{"t": "Le Héros de l’enclos", "v": "9,9 M", "img": "data:image/
 function flowUrl(){ return LINKS.flowAff || 'https://labs.google/flow'; }
 
 /* ---------- étapes ---------- */
-const DEPART = [['monidee','J\'ai mon idée','Un fait, une histoire, un souvenir : décris ton idée, Claude la transforme en série ou en film avec ma méthode.'],['creer','Créer mon histoire','Tu pars de zéro : Claude t\'invente 10 idées fortes, puis l\'histoire complète.'],['refaire','Refaire une vidéo qui cartonne','Tu colles le script d\'une vidéo virale : Claude refait la même histoire avec tes personnages.'],['suite','Faire la suite d\'une vidéo','Ta partie 1 a marché ? Colle ses paroles : Claude écrit la partie 2 avec les mêmes personnages.']];
+const DEPART = [['combat','Un film de combat','Duel, tournoi, équipes, tous contre tous : des combats spectaculaires, dans le style que tu veux.'],['monidee','J\'ai mon idée','Un fait, une histoire, un souvenir : décris ton idée, Claude la transforme en série ou en film avec ma méthode.'],['creer','Créer mon histoire','Tu pars de zéro : Claude t\'invente 10 idées fortes, puis l\'histoire complète.'],['refaire','Refaire une vidéo qui cartonne','Tu colles le script d\'une vidéo virale : Claude refait la même histoire avec tes personnages.'],['suite','Faire la suite d\'une vidéo','Ta partie 1 a marché ? Colle ses paroles : Claude écrit la partie 2 avec les mêmes personnages.']];
 const STEPS = [
  {k:'reglages', t:'Ma série', d:'Le format, la durée et ton outil vidéo.'},
  {k:'idee', t:'Idée', d:'10 idées fortes, tu en choisis une.'},
@@ -767,7 +768,7 @@ const STEPS = [
  {k:'perso', t:'Personnages', d:'Les fiches et les images de référence.'},
  {k:'images', t:'Images', d:'L\'image de chaque plan, vérifiée.'},
  {k:'videos', t:'Vidéos', d:'Les prompts vidéo adaptés à ton outil.'},
- {k:'montage', t:'Montage', d:'CapCut Pro, plan par plan.'},
+ {k:'montage', t:'Montage', d:'Le studio monte ta vidéo, ou CapCut.'},
  {k:'publier', t:'Publier', d:'Bannière, titre, description.'},
  {k:'proteger', t:'Protéger', d:'Contester une sanction injuste.'}
 ];
@@ -819,7 +820,7 @@ const ARROW = '<svg class="ico ar" viewBox="0 0 24 24" fill="none" stroke="curre
 const COPY = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a3 3 0 0 1 3-3h9"/></svg>';
 function field(key, label, help='', type='text'){
   const s = S(); const val = esc(s[key] ?? '');
-  const req = Object.values(REQ).some(a => a.includes(key)) && !(key==='public' && (s.univers||'real')!=='real');
+  const req = Object.values(REQ).some(a => a.includes(key)) && !(key==='public' && uniB(s)!=='real');
   const inp = type === 'area' ? `<textarea class="in" id="f_${key}" data-k="${key}">${val}</textarea>` : `<input class="in" id="f_${key}" data-k="${key}" type="${type==='num'?'number':'text'}" ${type==='num'?'inputmode="numeric" min="1"':''} value="${val}">`;
   return `<label class="fl" for="f_${key}"><span>${esc(label)}${req ? '<span class="rq">*</span>' : ''}</span>${inp}${help ? `<span class="h">${esc(help)}</span>` : ''}</label>`;
 }
@@ -861,7 +862,7 @@ const genImg = () => !!(KEYS.auto && imgProv());
 const VIDOK = ['imagine','chat','console'];
 const vidWant = () => { const s = S(); return s ? s.video : 'imagine'; };
 const genVid = () => !!(KEYS.auto && VIDOK.includes(vidWant()) && (KEYS.xai || KEYS.essai));
-const GENTXT = ['idee','monidee','adapt','suite','histoire','script','hook','fiches','images','fix','ban','desc','cont','corr','vid'];
+const GENTXT = ['combat','idee','monidee','adapt','suite','histoire','script','hook','fiches','images','fix','ban','desc','cont','corr','vid'];
 function apiErr(st, t){ const m = String((t && (t.error && (t.error.message || t.error)) ) || t || '').slice(0,240);
   if(st === 401 || st === 403) return 'Clé refusée : vérifie-la dans « Mes comptes ».';
   if(st === 402 || /credit|balance|quota|billing|insufficient/i.test(m)) return 'Crédit insuffisant sur ton compte : ajoute du crédit chez l\'outil, puis réessaie.';
@@ -933,7 +934,7 @@ async function refsFor(s, text){ const R = []; const low = String(text||'').toLo
 async function putImg(s, t, blob, name){ await IDB.put(ikey(s, t), {blob, name: name || t, at: Date.now()}); }
 /* --- génération : texte --- */
 const BUSY = {};
-const GLAB = {idee:'Claude cherche tes 10 idées', monidee:'Claude transforme ton idée', adapt:'Claude refait l\'histoire', suite:'Claude écrit la suite', histoire:'Claude écrit ton histoire', script:'Claude écrit ton découpage', hook:'Claude soigne l\'accroche et la fin', fiches:'Claude crée tes personnages', images:'Claude écrit les prompts des images', fix:'Claude corrige le plan', ban:'Claude prépare ta bannière', desc:'Claude écrit ta description', cont:'Claude écrit ta contestation', corr:'Claude corrige', vid:'Claude écrit les prompts vidéo'};
+const GLAB = {combat:'Claude écrit ton combat', idee:'Claude cherche tes 10 idées', monidee:'Claude transforme ton idée', adapt:'Claude refait l\'histoire', suite:'Claude écrit la suite', histoire:'Claude écrit ton histoire', script:'Claude écrit ton découpage', hook:'Claude soigne l\'accroche et la fin', fiches:'Claude crée tes personnages', images:'Claude écrit les prompts des images', fix:'Claude corrige le plan', ban:'Claude prépare ta bannière', desc:'Claude écrit ta description', cont:'Claude écrit ta contestation', corr:'Claude corrige', vid:'Claude écrit les prompts vidéo'};
 function gprog(id, out){ const box = document.getElementById('go_'+id); if(!box) return; const s = S(); const N = Math.max(1, (s && parseInt(s.nplans,10)) || MAXP(s)); let p, sub;
   if(['script','vid','images'].includes(id)){ const m = [...out.matchAll(/(?:^|\n)\s*(?:#{1,6}\s*|[*_]{1,3})?\s*Plan\s*(\d{1,3})/gi)].map(x => +x[1]); const k = m.length ? Math.max(...m) : 0; p = Math.min(99, Math.round(k / N * 100)); sub = k ? `Plan ${k} sur environ ${N}` : 'Claude prépare les scènes…'; }
   else if(id === 'fiches'){ const L = s.chars.filter(c => (c.n||'').trim()); const k = L.filter(c => out.toLowerCase().includes(c.n.trim().toLowerCase())).length; p = Math.min(99, Math.round(k / Math.max(1,L.length) * 100)); sub = `Personnage ${k} sur ${L.length}`; }
@@ -1035,7 +1036,7 @@ function board(s){ const L = s.vplans || []; L.forEach(x => { PT['vp'+x.n] = x.p
   <div class="cta" style="margin-top:10px"><button type="button" class="btn sm" data-vsplit="1">Découper en plans ${ARROW}</button>${L.length && genVid() ? `<button type="button" class="btn mag sm" data-gall="v">🎬 Créer toutes les vidéos</button>` : ''}${L.length?`<span class="meta" id="vcount" style="color:var(--mut);font-size:13.5px">${L.length} plans · ${ok} vidéo${ok>1?'s':''} faite${ok>1?'s':''}</span>`:''}</div>
   ${L.length ? `<div class="pcards">${L.map(x => { const d = !!(s.vdone && s.vdone[x.n]); return `<div class="pcard ${d?'ok':''}" id="pc_${x.n}">${icard(s, 'p'+x.n, 'Plan '+x.n, '')}<div><h4><span class="n">Plan ${x.n}</span>${esc(x.t||'')}</h4><div class="pp">${esc(x.p)}</div><div class="pa"><button class="btn sm" type="button" data-copy="vp${x.n}">${COPY}<span>Copier le prompt</span></button><label class="vd"><input type="checkbox" data-vdone="${x.n}" ${d?'checked':''}>Vidéo générée</label><button class="btn gl sm" type="button" data-vredo="${x.n}">Refaire ce plan</button>${genVid() ? `<button class="btn mag sm" type="button" data-gvid="${x.n}">🎬 Générer la vidéo</button>` : ''}</div><div class="vprog"><span id="vp_${x.n}"></span></div><div class="vbox" data-vkey="${ikey(s,'v'+x.n)}">${s.vfake && s.vfake[x.n] ? '<span class="vfake">Vidéo d\'essai</span>' : ''}</div></div></div>`; }).join('')}</div>` : ''}</section>`; }
 
-const CHICO = {depart:{monidee:'💡',creer:'✨',refaire:'🔥',suite:'🎬'}, univ:{real:'🎥',fruit:'🍓',mix:'🧩',animal:'🦁',matiere:'💎',cristal:'🔮',cartoon:'🎨',humano:'👽',verre:'🧪',objet:'⏰'}, sous:{peau:'🍑',humain:'🍍',gelee:'🍇',cristal:'💠',legume:'🥦',domestique:'🐶',sauvage:'🐘',ferme:'🐄',mer:'🦈',volaille:'🐓',insecte:'🐜',felin:'🐯',ours:'🐻',loup:'🐺',singe:'🦍',oiseau:'🦅',reptile:'🦎',dino:'🦖',rongeur:'🐭',cheval:'🦓',amphibie:'🐸',pierre:'🪨',gemme:'💎',metal:'⚙️',or:'🪙',bois:'🪵',glace:'🧊',lave:'🌋',diamant:'💍',argent:'🥈',bronze:'🗿',cuivre:'🟠',marbre:'🏛️',jade:'🟢',ambre:'🟡',nacre:'🐚',porcelaine:'🏺',verre:'🍷',chocolat:'🍫',bonbon:'🍬',gateau:'🎂',biscuit:'🍪',miel:'🍯',argile:'🧱',laine:'🧶',peluche:'🧸',papier:'📄',carton:'📦',plastique:'🪀',sable:'🏖️',neige:'❄️',nuage:'☁️',eau:'💧',feu:'🔥'}};
+const CHICO = {depart:{combat:'⚔️',monidee:'💡',creer:'✨',refaire:'🔥',suite:'🎬'}, univ:{monstyle:'🖼️',real:'🎥',fruit:'🍓',mix:'🧩',animal:'🦁',matiere:'💎',cristal:'🔮',cartoon:'🎨',humano:'👽',verre:'🧪',objet:'⏰'}, sous:{peau:'🍑',humain:'🍍',gelee:'🍇',cristal:'💠',legume:'🥦',domestique:'🐶',sauvage:'🐘',ferme:'🐄',mer:'🦈',volaille:'🐓',insecte:'🐜',felin:'🐯',ours:'🐻',loup:'🐺',singe:'🦍',oiseau:'🦅',reptile:'🦎',dino:'🦖',rongeur:'🐭',cheval:'🦓',amphibie:'🐸',pierre:'🪨',gemme:'💎',metal:'⚙️',or:'🪙',bois:'🪵',glace:'🧊',lave:'🌋',diamant:'💍',argent:'🥈',bronze:'🗿',cuivre:'🟠',marbre:'🏛️',jade:'🟢',ambre:'🟡',nacre:'🐚',porcelaine:'🏺',verre:'🍷',chocolat:'🍫',bonbon:'🍬',gateau:'🎂',biscuit:'🍪',miel:'🍯',argile:'🧱',laine:'🧶',peluche:'🧸',papier:'📄',carton:'📦',plastique:'🪀',sable:'🏖️',neige:'❄️',nuage:'☁️',eau:'💧',feu:'🔥'}};
 function decorChoices(){ for(const [attr, map] of Object.entries(CHICO)){ app.querySelectorAll(`.ch[data-${attr}]`).forEach(b => { const ic = map[b.dataset[attr]]; if(ic && !b.querySelector('.chi')){ const i = document.createElement('i'); i.className = 'chi'; i.textContent = ic; b.prepend(i); } }); } }
 
 /* ===== mon découpage, modifiable ===== */
@@ -1112,7 +1113,7 @@ function home(){ setTimeout(() => { fillSites(); loadTrends(); loadRef(); }, 300
     <div class="htb">
       <p class="lead rv">Première vidéo le 28 juillet 2026. 4 mois plus tard : <b>1,4 million d'abonnés et 115,6 millions de vues</b>. Ce n'est pas un coup de chance. C'est une méthode, et le studio en écrit pour toi <b>chaque prompt</b>. Tu choisis ton histoire et ton outil, tu copies, tu colles, et tu publies ta série, de l'idée à TikTok ou YouTube.</p>
       <div class="cta rv"><button class="btn mag" type="button" data-new="1">Créer ma série ${ARROW}</button><a class="btn gl" href="#methode">Voir la méthode</a></div><a class="joinln rv forv" href="#offres">Pas encore élève ? Découvre la formation complète →</a>
-      <div class="proof rv"><div><b data-count="9.9" data-suf=" M">0</b>vues sur un épisode</div><div><b><em>+</em><span data-count="2000" data-suf=" $">0</span></b>avec les récompenses TikTok</div><div><b data-count="13">0</b>prompts prêts à l'emploi</div></div>
+      <div class="proof rv"><div><b data-count="1.4" data-suf=" M">0</b>abonnés TikTok en 4 mois</div><div><b data-count="115.6" data-suf=" M">0</b>vues en 4 mois</div><div><b data-count="13">0</b>prompts prêts à l'emploi</div></div>
     </div>
     <div class="stage rv"><div class="phw"><div class="phone" id="phone"><i class="k a"></i><i class="k v1"></i><i class="k v2"></i><i class="k p"></i><i class="k c"></i><div class="bz"><div class="scr"><div class="isl"></div><div class="sbar"><b class="clk">${nowHM()}</b><span class="sic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .4C5.2.4 2.7 1.5.8 3.3L2 4.6a8.6 8.6 0 0 1 6-2.4zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.7 6.7 0 0 0 8 4a6.7 6.7 0 0 0-4.6 1.8l1.2 1.3c.9-.8 2.1-1.3 3.4-1.3zM8 9.4l2.2-2.3A3.2 3.2 0 0 0 8 6.3c-.9 0-1.6.3-2.2.8z"/></svg><span class="bat"><i></i></span></span></div><div class="ahd"><img src="${LOGO}" alt=""><span>Flash Studio</span></div><div class="bar">${[0,1,2,3,4].map(()=>'<span><i></i></span>').join('')}</div><div class="tl"><small id="phS">ÉTAPE 1 · IDÉE</small><span id="phT">Trouver l'idée</span></div><div class="pc"><div class="h"><i></i><i></i><i></i><b id="phW">Claude</b></div><div class="tx" id="phX"></div></div><div class="strip"><div class="trk">${HITS.concat(HITS).map((h,i)=>`<div><img style="animation-delay:-${(i%5)*0.8}s" src="${h.img}" alt=""><small>${esc(h.v)}</small></div>`).join('')}</div></div><div class="chips"><em>1 épisode</em><em>1 min 30</em><em>30 plans</em></div><div class="cp" id="phC">Copier le prompt</div><div class="hind"><i></i></div><div class="glr"></div></div></div></div></div></div>
   </section>
@@ -1233,19 +1234,21 @@ function stepBody(s, k){
   switch(k){
   case 'reglages': return `<section class="glass blk wmode"><h3>Comment tu travailles ?</h3><p class="sub">Tu peux changer à tout moment, dans « Mes comptes ».</p><div class="choices"><button type="button" class="ch ${!KEYS.auto?'on':''}" data-kset="auto" data-v="false"><b>Je copie-colle</b><span>Le studio écrit les prompts, tu les colles dans Claude, ChatGPT, Grok… avec tes abonnements.</span></button><button type="button" class="ch ${KEYS.auto?'on':''}" data-kset="auto" data-v="true"><b>Le studio génère pour moi</b><span>${KEYS.anthropic || KEYS.essai ? 'Claude écrit, et le studio dessine et crée les vidéos ici, avec tes comptes.' : 'Connecte tes clés dans « Mes comptes » (ou active l\'essai à blanc).'}</span></button></div>${KEYS.auto ? `<div class="cta" style="margin-top:12px"><button type="button" class="btn gl sm" data-comptes="1">Mes comptes ${ARROW}</button>${KEYS.essai ? '<span class="vfake">Essai à blanc activé</span>' : ''}</div>` : ''}</section>` + blk('Comment tu pars ?', 'Choisis ton point de départ : les étapes « Idée » et « Histoire » s\'adaptent toutes seules.', `<div class="choices">${DEPART.map(([k,b,d])=>`<button type="button" class="ch ${(s.depart||'creer')===k?'on':''}" data-depart="${k}"><b>${b}</b><span>${d}</span></button>`).join('')}</div>`)
    + blk('Où vas-tu publier ta série ?', 'Choisis d\'abord ta plateforme : le format des images, des vidéos, le rythme, la bannière et la description s\'adaptent tout seuls.', `<div class="choices">${[['tiktok','TikTok · 9:16','Vertical. Épisodes courts de 1 à 3 min, rythme ultra rapide. Bannière 3:4. Aussi pour Reels et Facebook.'],['youtube','YouTube · 16:9','Horizontal. Épisodes longs (8 min et plus pour les pubs), scènes qui respirent. Miniature 16:9, chapitres et tags.']].map(([k,b,d])=>`<button type="button" class="ch ${(s.plat||'tiktok')===k?'on':''}" data-plat="${k}"><b>${b}</b><span>${d}</span></button>`).join('')}</div>`)
-   + blk('Ton univers · plus de 60 au choix', 'Le style de tes personnages. La méthode reste la même : planche de 9 vues, image avant l\'action, une réplique par plan, caméra en mouvement.', `<div class="choices">${[['real','Ultra réaliste','Personnages réels, style cinéma. La méthode Flash Stories.'],['fruit','Fruits et légumes 3D','Tout le corps a la couleur du fruit : peau de fruit, grosse tête-fruit, cristal ou légumes.'],['mix','Mélange (à toi de choisir)','Fruits, légumes, animaux, insectes, objets… tu coches ceux que tu veux mélanger.'],['animal','Animaux 3D ou réalistes','16 familles : félins, singes, oiseaux, dinosaures, reptiles, ferme, marins, insectes…'],['matiere','Matières 3D (33 au choix)','Or, diamant, marbre, chocolat, bonbons, papier, laine, feu, eau, nuage, lave…'],['cristal','Cristal 3D','Peau translucide et brillante, action et lumière de cinéma.'],['cartoon','Cartoon 3D','Style grand film d\'animation, très expressif.'],['humano','Humanoïdes colorés 3D','Peau bleue, verte ou rouge, ambiance film d\'action.'],['verre','Verre et liquide 3D','Tête en fiole de verre remplie de liquide coloré, corps transparent. Famille, hôpital, drame.'],['objet','Objets vivants 3D','Sèche-cheveux, réveil, théière… avec un visage. Humour.'],['anime','Animé (manga)','Style animé japonais : action, pouvoirs ou romance.']].map(([k,b,d])=>`<button type="button" class="ch ${(s.univers||'real')===k?'on':''}" data-univ="${k}"><b>${b}</b><span>${d}</span></button>`).join('')}</div>`)
-   + ((s.univers||'real')!=='real' ? tip('Crée des personnages <b style="display:inline;color:inherit">originaux</b>. Les séries des autres créateurs servent seulement d\'inspiration pour le style : ne copie jamais leurs personnages, ni des personnages de films, de dessins animés ou de marques.', true) : '')
-   + ((s.univers||'real')!=='real' ? style3d(s) : '')
+   + durBlk(s)
+   + blk('Ton univers · plus de 60 au choix', 'Le style de tes personnages. La méthode reste la même : planche de 9 vues, image avant l\'action, une réplique par plan, caméra en mouvement.', `<div class="choices">${[['real','Ultra réaliste','Personnages réels, style cinéma. La méthode Flash Stories.'],['fruit','Fruits et légumes 3D','Tout le corps a la couleur du fruit : peau de fruit, grosse tête-fruit, cristal ou légumes.'],['mix','Mélange (à toi de choisir)','Fruits, légumes, animaux, insectes, objets… tu coches ceux que tu veux mélanger.'],['animal','Animaux 3D ou réalistes','16 familles : félins, singes, oiseaux, dinosaures, reptiles, ferme, marins, insectes…'],['matiere','Matières 3D (33 au choix)','Or, diamant, marbre, chocolat, bonbons, papier, laine, feu, eau, nuage, lave…'],['cristal','Cristal 3D','Peau translucide et brillante, action et lumière de cinéma.'],['cartoon','Cartoon 3D','Style grand film d\'animation, très expressif.'],['humano','Humanoïdes colorés 3D','Peau bleue, verte ou rouge, ambiance film d\'action.'],['verre','Verre et liquide 3D','Tête en fiole de verre remplie de liquide coloré, corps transparent. Famille, hôpital, drame.'],['objet','Objets vivants 3D','Sèche-cheveux, réveil, théière… avec un visage. Humour.'],['anime','Animé (manga)','Style animé japonais : action, pouvoirs ou romance.'],['monstyle','Mon style à moi','Dépose une image d\'exemple : le studio reproduit son style dans toutes tes images.']].map(([k,b,d])=>`<button type="button" class="ch ${(s.univers||'real')===k?'on':''}" data-univ="${k}"><b>${b}</b><span>${d}</span></button>`).join('')}</div>`)
+   + (uniB(s)!=='real' ? tip('Crée des personnages <b style="display:inline;color:inherit">originaux</b>. Les séries des autres créateurs servent seulement d\'inspiration pour le style : ne copie jamais leurs personnages, ni des personnages de films, de dessins animés ou de marques.', true) : '')
+   + msBlk(s) + (uniB(s)!=='real' ? style3d(s) : '')
    + blk('Ta méthode de découpage', '', `<div class="choices"><button type="button" class="ch ${s.mode!=='classique'?'on':''}" data-mode="dialogue"><b>Une réplique par plan · recommandé</b><span>Plans générés en 6 s, gardés 2 à 4 s au montage, une réplique au plus par plan, caméra en mouvement. Environ 30 plans pour 1 min 30 : un rythme de série virale.</span></button><button type="button" class="ch ${s.mode==='classique'?'on':''}" data-mode="classique"><b>Méthode classique</b><span>10 s pour les plans avec dialogue, 6 s sans dialogue. Plus de plans, recoupés au montage.</span></button></div>`)
    + blk('Les bases de ta série', 'Remplis-les une seule fois : tous les prompts se mettent à jour avec tes choix.', `<div class="fields">${field('title','Titre de la série','Obligatoire pour la bannière et la description.')}${field('episodes','Nombre d\'épisodes','L\'IA respectera exactement ce nombre. 1 = un film unique.','num')}${field('dsec','Durée maximale d\'un épisode (secondes)',YT(s)?'600 = 10 min. À partir de 8 min (480), YouTube permet des pubs au milieu de la vidéo.':'90 = 1 min 30. Plus de 60 s pour les récompenses TikTok.','num')}${NB(s)>1?field('ep','Épisode en cours','','num'):''}</div>${budget(s)}`)
-   + ((s.univers||'real')==='real'
+   + (uniB(s)==='real'
      ? blk('Ton public et tes thèmes', '', `<div class="fields">${field('public','Public visé','Ex. africain francophone, familles, ados.')}${field('lieu','Lieu et époque')}</div><div class="fields">${field('themes','Thèmes','Sépare-les par des virgules.','area')}</div><div class="chk"><label><input type="checkbox" data-bool="heroine" ${s.heroine?'checked':''}><span>Une héroïne comme personnage principal</span></label>${s.heroine?`<label><input type="checkbox" data-bool="glam" ${s.glam!==false?'checked':''}><span>Une héroïne d'une beauté exceptionnelle : silhouette en sablier, taille très fine, formes généreuses (le style qui fait des vues)</span></label>`:''}</div>${s.heroine && s.glam!==false ? `<div class="fields">${field('teint','Teint de l\'héroïne','Ex. clair, noir ébène, métissé. Laisse vide pour laisser l\'IA choisir.')}</div>` : ''}`)
      : blk('Tes thèmes et tes personnages', 'Seuls les thèmes sont obligatoires. Touche les idées en jaune pour les ajouter, ou écris les tiennes.', (FX && FX.sg ? tip(FX.sg[s.univers+'_'+(s.sous||'')]||FX.sg[s.univers]||FX.sg.fruit) : '') + `<div class="fields">${field('themes','Thèmes','Choisis 2 ou 3 thèmes, pas plus.','area')}</div><p style="margin:4px 0 8px;font:600 12.5px Poppins;color:rgba(255,255,255,.6)">Les histoires qui font des millions de vues</p>${sug('themes', RECIP)}<p style="margin:4px 0 8px;font:600 12.5px Poppins;color:rgba(255,255,255,.6)">Idées de thèmes pour ton style</p>${sug('themes', SG(s).th)}<div class="fields">${field('perso3d','Tes personnages (facultatif)', P3D[s.univers]||'', 'area')}</div>${sug('perso3d', SG(s).pe)}<div class="fields">${field('public','Public visé (facultatif)','Laisse vide : tout public.')}${field('lieu','Lieu et époque (facultatif)','Laisse vide : l\'IA choisit le décor.')}</div>`))
    + (s.heroine && s.glam!==false ? sec('glam',s) : '')
    + blk('Ton outil vidéo', 'Les prompts vidéo s\'adaptent automatiquement à ton choix.', `<div class="choices">${Object.entries(VIDEO).map(([key,o])=>`<button type="button" class="ch ${t===key?'on':''}" data-video="${key}"><b>${esc(o.b)}</b><span>${esc(o.s)}</span></button>`).join('')}</div>`)
    + blk('Ton outil d\'images', 'Les prompts des fiches, des images et de la bannière s\'adaptent à ton choix.', `<div class="choices">${Object.entries(IMGT).map(([key,o])=>`<button type="button" class="ch ${(s.img||'chatgpt')===key?'on':''}" data-img="${key}"><b>${esc(o.b)}</b><span>${esc(o.s)}</span></button>`).join('')}</div>`)
    + sec('methode',s);
-  case 'idee': if(s.depart==='refaire') return tip('Ouvre une nouvelle conversation dans Claude et garde-la pour toute la série : Claude se souviendra de ton histoire et de tes personnages.') + refaireBlk(s) + blk('Le titre de ta série', '', `<div class="fields">${field('title','Titre de ta série','Il sert pour la bannière, le titre et la description.')}</div>`);
+  case 'idee': if(s.depart==='combat') return combatIdee(s);
+   if(s.depart==='refaire') return tip('Ouvre une nouvelle conversation dans Claude et garde-la pour toute la série : Claude se souviendra de ton histoire et de tes personnages.') + refaireBlk(s) + blk('Le titre de ta série', '', `<div class="fields">${field('title','Titre de ta série','Il sert pour la bannière, le titre et la description.')}</div>`);
    if(s.depart==='suite') return tip('Ouvre une nouvelle conversation dans Claude et garde-la pour toute la série : Claude se souviendra de ton histoire et de tes personnages.')
    + blk('Ta partie 1', 'Récupère les paroles de ta vidéo avec un de ces sites (colle le lien de TA vidéo), puis décris tes personnages : Claude écrira la suite avec exactement les mêmes.', scriptSites() + `<div class="fields" style="margin-top:16px">${field('suiteTxt','Les paroles de ta partie 1','Colle le texte récupéré. Il s\'ajoute tout seul au prompt juste en dessous.','area')}</div><div class="fields">${field('suiteChars','Tes personnages','Leur nom et leur apparence. Ex. Mangolamine, mangue mûre, costume bleu ; Fraisatou, fraise, robe rouge.','area')}</div><div class="fields">${field('title','Titre de ta série','Le même titre que ta partie 1.')}</div>`)
    + prompt('suite','PROMPT 1','Écrire la partie '+(s.part||2),'À coller dans Claude, avec des captures de ta partie 1',P.suite(s),[])
@@ -1257,11 +1260,12 @@ function stepBody(s, k){
    + tip('Ton histoire est écrite par ce prompt : passe ensuite directement à l\'étape « Script ».')
    + sec('accroche',s);
    return tip('Ouvre une nouvelle conversation dans Claude et garde-la pour toute la série : Claude se souviendra de ton histoire et de tes personnages.')
-   + prompt('idee','PROMPT 1','Trouver 10 idées fortes','À coller dans Claude',P.idee(s),(s.univers||'real')!=='real' ? ['themes'] : REQ.idee)
+   + prompt('idee','PROMPT 1','Trouver 10 idées fortes','À coller dans Claude',P.idee(s),uniB(s)!=='real' ? ['themes'] : REQ.idee)
    + blk('L\'idée que je choisis', 'Recopie ici le numéro et le titre de l\'idée que tu gardes : elle sera ajoutée au prompt suivant.', `<div class="fields">${field('idea','Mon idée','Ex. 1, « La Bonne »')}${field('title','Titre de ta série','Le titre de l\'idée choisie. Il sert pour la bannière, le titre et la description.')}</div>`)
    + sec('accroche',s)
    + tip('Tu as déjà ton idée, tu préfères refaire une vidéo qui cartonne, ou faire la suite d\'une de tes vidéos ? Choisis-le en haut de l\'étape « Ma série », dans « Comment tu pars ? ».');
-  case 'histoire': return (s.depart==='monidee' ? tip('Tu pars de ton idée : ton histoire est déjà écrite par le prompt « Transformer mon idée en histoire ». Passe directement à l\'étape « Script ».', true) : '') + (s.depart==='suite' ? tip('Tu fais la suite d\'une vidéo : ta partie '+(s.part||2)+' est déjà écrite par le prompt « Écrire la partie 2 ». Passe directement à l\'étape « Script ».', true) : '') + ((s.depart!=='suite' && s.depart!=='monidee' && (s.depart==='refaire' || (s.transcript||'').trim())) ? tip('Tu as récupéré le script d\'une vidéo : ton histoire est déjà écrite par le prompt « Adapter un script récupéré ». Passe directement à l\'étape « Script ».', true) : '') + prompt('histoire','PROMPT 2','Écrire l\'histoire complète','À coller dans Claude',P.histoire(s),REQ.histoire)
+  case 'histoire': if(s.depart==='combat') return tip('Tu fais un film de combat : ton histoire est déjà écrite par le prompt « Écrire mon film de combat ». Passe directement à l\'étape « Script ».', true);
+   return (s.depart==='monidee' ? tip('Tu pars de ton idée : ton histoire est déjà écrite par le prompt « Transformer mon idée en histoire ». Passe directement à l\'étape « Script ».', true) : '') + (s.depart==='suite' ? tip('Tu fais la suite d\'une vidéo : ta partie '+(s.part||2)+' est déjà écrite par le prompt « Écrire la partie 2 ». Passe directement à l\'étape « Script ».', true) : '') + ((s.depart!=='suite' && s.depart!=='monidee' && (s.depart==='refaire' || (s.transcript||'').trim())) ? tip('Tu as récupéré le script d\'une vidéo : ton histoire est déjà écrite par le prompt « Adapter un script récupéré ». Passe directement à l\'étape « Script ».', true) : '') + prompt('histoire','PROMPT 2','Écrire l\'histoire complète','À coller dans Claude',P.histoire(s),REQ.histoire)
    + tip('Si l\'IA te propose une suite ou d\'autres épisodes, ne réponds pas : passe directement au script.');
   case 'script': return budget(s) + prompt('script','PROMPT 3','Le script en scènes et en plans','À coller dans Claude',P.script(s),REQ.script)
    + prompt('hook','PROMPT 10','L\'accroche et la fin','À coller dans Claude',P.hook(s),REQ.hook) + sedit(s)
@@ -1294,7 +1298,7 @@ function stepBody(s, k){
    return m + (t!=='flova' ? board(s) : '') + `<div id="fixblk"></div>` + blk('Corriger un plan raté', '', `<div class="fields">${field('badPlan','Numéro du plan')}${field('badWhat','Ce qui ne va pas','Ex. la réplique est coupée, un inconnu apparaît au bord.')}</div>`)
     + prompt('fix','CORRECTION','Corriger un plan raté','À coller dans Claude',P.fix(s),REQ.fix);
   }
-  case 'montage': return FX ? FX.montage(s) : basicMontage(s);
+  case 'montage': return montHTML(s);
   case 'publier': return prompt('ban','PROMPT 11',YT(s)?'La miniature YouTube, dans mon style':'La bannière, dans mon style','À coller dans Claude',P.banniere(s),REQ.ban)
    + blk('Mes hashtags', '', `<div class="fields">${field('hashtags','Hashtags','Ceux qui marchent pour moi.')}</div>`)
    + prompt('desc','PROMPT 12','Titre, description et hashtags','À coller dans Claude',P.desc(s),REQ.desc)
@@ -1332,7 +1336,7 @@ async function loadPrompts(){ if(P) return true; if(!PLOAD) PLOAD = (async () =>
 function render(){ if(VIEW === 'comptes' && hasAccess()) return comptes(); if(DB.cur && S() && hasAccess()){ if(P) return editor(); app.innerHTML = '<section class="glass blk" style="margin:40px auto;max-width:520px;text-align:center"><h3>Chargement de tes prompts…</h3><p class="sub">Un instant.</p></section>'; loadPrompts().then(ok => { if(ok) editor(); else { app.innerHTML = '<section class="glass blk" style="margin:40px auto;max-width:520px;text-align:center"><h3>Impossible de charger tes prompts</h3><p class="sub">Vérifie ta connexion, puis réessaie. Si ton accès est terminé, renouvelle-le.</p><div class="cta" style="justify-content:center"><button class="btn" type="button" onclick="render()">Réessayer</button><button class="btn gl" type="button" data-go="home">Accueil</button></div></section>'; } }); } else { DB.cur = null; home(); } }
 
 /* ---------- mise à jour en direct ---------- */
-const PMAP = () => { const s = S(); return {corr:CORR, sfix:SFIX, idee:P.idee, monidee:P.monidee, suite:P.suite, adapt:P.adapt, histoire:P.histoire, script:P.script, hook:P.hook, fiches:x => P.fiches(x)+FOUT, images:x => P.images(x)+IOUT, verif:P.verif, fix:P.fix, ban:P.banniere, desc:P.desc, cont:P.conteste, vid: s.video==='flova' ? P.maitre : (x => (s.video==='imagine'?P.imagine : s.video==='chat'?P.chat : s.video==='flowimg'?P.flowimg : s.video==='gemvid'?P.gemvid : s.video==='console'?P.console : P.tags)(x) + VOUT)}; };
+const PMAP = () => { const s = S(); return {corr:CORR, sfix:SFIX, combat:P.combat, mstyle:P.mstyle, idee:P.idee, monidee:P.monidee, suite:P.suite, adapt:P.adapt, histoire:P.histoire, script:P.script, hook:P.hook, fiches:x => P.fiches(x)+FOUT, images:x => P.images(x)+IOUT, verif:P.verif, fix:P.fix, ban:P.banniere, desc:P.desc, cont:P.conteste, vid: s.video==='flova' ? P.maitre : (x => (s.video==='imagine'?P.imagine : s.video==='chat'?P.chat : s.video==='flowimg'?P.flowimg : s.video==='gemvid'?P.gemvid : s.video==='console'?P.console : P.tags)(x) + VOUT)}; };
 function refresh(){
   const s = S(); if(!s) return; const map = PMAP();
   for(const id in map){ const el = document.getElementById('p_'+id); if(el){ const t = map[id](s); if(t !== PT[id]){ PT[id] = t; el.innerHTML = fmtPrompt(t); el.classList.remove('gen'); void el.offsetWidth; el.classList.add('gen'); } } }
@@ -1614,6 +1618,264 @@ render();
 const sp = $('#splash'); let seen = false; try{ seen = sessionStorage.getItem('fsplash') === '1'; sessionStorage.setItem('fsplash','1'); }catch(e){}
 if(RM || seen) sp.classList.add('out'); else setTimeout(()=>sp.classList.add('out'), 1700);
 
+/* ===================== Flash Studio : durée, mon style, combat, montage ===================== */
+const uniB = s => s && s.univers === 'monstyle' ? (s.msBase || 'cartoon') : ((s && s.univers) || 'real');
+
+/* ---------- durée selon le compte ---------- */
+const DUR_TT = [[40,'Je lance mon compte','Moins de 10 000 abonnés : épisodes de 40 s, rapides à faire, pour grandir vite.'],[65,'Récompenses TikTok','10 000 abonnés et plus : 1 min 05, juste au-dessus du minimum d\'1 minute pour être payé.'],[90,'Récompenses · épisode long','1 min 30 : plus de temps de visionnage, plus de revenus possibles.'],['x','Autre durée','Tu la règles toi-même dans « Les bases de ta série ».']];
+const DUR_YT = [[300,'5 min','Pour démarrer ta chaîne.'],[510,'8 min 30','À partir de 8 min, YouTube permet des pubs au milieu de la vidéo.'],[720,'12 min','Épisode long, plus de temps de visionnage.'],['x','Autre durée','Tu la règles toi-même dans « Les bases de ta série ».']];
+function durBlk(s){ const L = YT(s) ? DUR_YT : DUR_TT; const cur = String(s.dsec||''); const hit = L.some(([v]) => String(v) === cur);
+  return blk(YT(s) ? 'La durée de tes épisodes' : 'Ton compte et la durée de tes épisodes', YT(s) ? 'Claude découpe ton histoire selon ce choix : choisis-le avant de commencer.' : 'Claude découpe ton histoire selon ce choix : choisis-le avant de commencer. Pour être payé par TikTok, il faut 10 000 abonnés, 100 000 vues sur 30 jours et des vidéos de plus d\'1 minute.',
+   `<div class="choices">${L.map(([v,b,d]) => `<button type="button" class="ch ${(v==='x' ? !hit : String(v)===cur) ? 'on' : ''}" data-dur="${v}"><b>${b}</b><span>${d}</span></button>`).join('')}</div>`); }
+
+/* ---------- mon style à moi ---------- */
+function msBlk(s){ if(s.univers !== 'monstyle') return '';
+  const gen = KEYS.auto && (KEYS.anthropic || KEYS.essai);
+  return blk('Mon style à moi', 'Dépose une image d\'exemple : un personnage sur fond simple, dans le style que tu veux. Le studio décrit ce style et l\'ajoute à tous tes prompts d\'images et de vidéos.',
+    chs([['cartoon','Personnages stylisés','3D, dessin, pâte à modeler, fruits, animaux…'],['real','Personnes réelles','Un style de photo ou de film avec de vraies personnes.']], s.msBase || 'cartoon', 'msbase')
+    + `<div class="imgs" style="margin-top:14px">${icard(s, 'ms', 'Mon image d\'exemple', '', 'JPG, PNG ou WebP')}</div>`
+    + (gen ? `<div class="cta" style="margin-top:12px"><button type="button" class="btn gd sm" data-msgen="1">Claude décrit mon style ${ARROW}</button></div>`
+           : prompt('mstyle','STYLE','Décrire le style de mon image','À coller dans Claude ou ChatGPT, avec ton image',P.mstyle(s),[]))
+    + `<div class="fields">${field('msTxt','La description de ton style', gen ? 'Elle se remplit toute seule. Tu peux la corriger.' : 'Colle ici la réponse : elle s\'ajoute à tous tes prompts.','area')}</div>`); }
+async function msGen(b){ const s = S(); if(!s) return; const v = await IDB.get(ikey(s,'ms')).catch(()=>null);
+  if(!v || !v.blob) return toast('Dépose d\'abord ton image d\'exemple.', true);
+  if(KEYS.essai && !KEYS.anthropic){ s.msTxt = 'Soft stylised 3D animation look, rounded proportions, glossy subsurface skin, warm pastel palette, soft cinematic lighting, gentle depth of field, high detail. (essai à blanc)'; save(); render(); return toast('Essai à blanc : description d\'exemple ajoutée.'); }
+  b.disabled = true; const old = b.innerHTML; b.textContent = 'Claude regarde ton image…';
+  try{ const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(v.blob); });
+    const mt = /png|webp|gif|jpeg/.test(v.blob.type) ? v.blob.type : 'image/jpeg';
+    const rsp = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'x-api-key':KEYS.anthropic,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'}, body: JSON.stringify({model: KEYS.am || 'claude-sonnet-5-5', max_tokens: 600, messages:[{role:'user', content:[{type:'image', source:{type:'base64', media_type: mt, data}}, {type:'text', text: P.mstyle(s)}]}]})});
+    const j = await rsp.json(); if(!rsp.ok) throw new Error((j.error && j.error.message) || rsp.status);
+    s.msTxt = (j.content || []).map(c => c.text || '').join(' ').trim(); save(); render(); toast('Ton style est prêt ✓ Il est ajouté à tous tes prompts.');
+  }catch(e){ toast('Claude n\'a pas pu lire l\'image : ' + e.message, true); b.disabled = false; b.innerHTML = old; } }
+
+/* ---------- mode combat ---------- */
+const CB_TYPE = [['arts','Arts martiaux','Kung-fu, karaté, acrobaties.'],['samourai','Samouraïs','Sabres, honneur, duels au soleil couchant.'],['ninja','Ninjas','Vitesse, ombres, armes cachées.'],['pouvoirs','Pouvoirs','Feu, foudre, glace, eau, vent, énergie.'],['boxe','Boxe et MMA','Réaliste, ring ou cage.'],['rue','Bagarre de rue','Réaliste, ruelle, parking, marché.'],['gladiateurs','Gladiateurs','Arène antique, foule, armures.'],['chevaliers','Chevaliers','Épées, boucliers, châteaux.'],['super','Super-héros','Costumes, vols, chocs énormes.'],['robots','Robots','Machines de combat, métal, étincelles.'],['animaux','Animaux et créatures','Lions, dragons, monstres…'],['magie','Sorciers','Sorts, runes, duels magiques.']];
+const CB_FMT = [['duel','Duel','2 combattants face à face.'],['tournoi','Tournoi','Élimination directe jusqu\'à la finale.'],['equipes','Équipe contre équipe','Deux camps, duels croisés et renfort.'],['melee','Tous contre tous','Éliminations une par une, le dernier debout gagne.'],['boss','Un contre tous','Un combattant redoutable affronte tous les autres.']];
+const CB_ARENE = ['toit sous la pluie la nuit','temple dans la montagne','forêt de bambous','arène antique pleine de monde','marché animé','ring de boxe','cage de MMA','pont suspendu','ville en ruine','plage au coucher du soleil','volcan et lave','cuisine de restaurant'];
+function cbN(s){ return Math.min(Math.max(parseInt(s.cbN,10) || (s.cbFmt==='tournoi' ? 8 : s.cbFmt==='equipes' ? 4 : 2), 2), 32); }
+function combatIdee(s){ if(!Array.isArray(s.cbF)) s.cbF = [];
+  const n = Math.min(cbN(s), 8); while(s.cbF.length < n) s.cbF.push({n:'',l:'',a:'',p:''});
+  return tip('Ouvre une nouvelle conversation dans Claude et garde-la pour tout le film : Claude se souviendra de tes combattants.')
+   + blk('Le type de combat', 'Le style visuel (réaliste, fruits, 3D, animé, mon style…) se choisit dans « Ma série », à « Ton univers ».', chs(CB_TYPE, s.cbType || 'arts', 'cbtype'))
+   + blk('La forme du combat', '', chs(CB_FMT, s.cbFmt || 'duel', 'cbfmt') + `<div class="fields" style="margin-top:14px;max-width:420px">${field('cbN','Nombre de combattants', s.cbFmt==='tournoi' ? '4, 8 ou 16 pour un tableau complet.' : 'De 2 à 32. Au-delà de 8, Claude invente les autres.','num')}</div>`)
+   + blk('L\'arène', 'Un décor avec des obstacles à hauteur de poitrine rend le combat plus vivant : la caméra tourne autour.', `<div class="fields">${field('cbArene','Le lieu du combat','Ex. un toit sous la pluie, la nuit.')}</div>${sug('cbArene', CB_ARENE)}`)
+   + blk('Tes combattants', 'Remplis ceux que tu veux : laisse vide, Claude les invente. Chaque combattant doit être reconnaissable au premier coup d\'œil.', `<div class="cbf">${s.cbF.slice(0, n).map((f,i) => `<div class="cbr glass"><b>Combattant ${i+1}</b><input class="in" data-cbf="${i}:n" placeholder="Nom" value="${esc(f.n)}"><input class="in" data-cbf="${i}:l" placeholder="Apparence et tenue" value="${esc(f.l)}"><input class="in" data-cbf="${i}:a" placeholder="Arme (facultatif)" value="${esc(f.a)}"><input class="in" data-cbf="${i}:p" placeholder="Pouvoir ou technique (facultatif)" value="${esc(f.p)}"></div>`).join('')}</div>`)
+   + blk('L\'enjeu et le titre', '', `<div class="fields">${field('cbEnjeu','Pourquoi ils se battent (facultatif)','Ex. venger son maître, gagner le titre, sauver sa sœur.','area')}</div><div class="fields">${field('title','Titre de ton film','Claude t\'en propose un dans sa réponse.')}</div>`)
+   + prompt('combat','PROMPT 1','Écrire mon film de combat','À coller dans Claude',P.combat(s),['cbArene'])
+   + tip('Les combats sont les vidéos les plus difficiles pour l\'IA : compte souvent 2 ou 3 essais pour un plan réussi. Le script découpe le combat en plans d\'un seul mouvement : c\'est le montage qui crée l\'échange de coups.')
+   + tip('Ton combat est écrit par ce prompt : passe ensuite directement à l\'étape « Script ».'); }
+
+/* ---------- montage ---------- */
+const MSFX = [['','Aucun'],['whoosh','Whoosh'],['impact','Boum'],['coup','Coup'],['tension','Montée de tension'],['coeur','Battement de cœur'],['revel','Révélation']];
+const MSUB = [['impact','Impact','MAJUSCULES, mot clé en or'],['karaoke','Karaoké','Le mot dit s\'allume'],['pop','Pop','Jaune, gros contour noir'],['boite','Boîte','Texte sur fond noir arrondi'],['classique','Classique','Blanc avec contour, discret']];
+const MWM = [['discret','Discret','Petit texte transparent dans un coin'],['badge','Badge doré','Pastille or avec ton nom'],['bande','Bande','Fine bande en haut de l\'image'],['centre','Anti-vol','Grand texte transparent au centre']];
+const MEND = [['','Pas de carton','Ton histoire se termine dans cette vidéo.'],['suivre','À suivre','« À suivre · Partie N »'],['fin','Fin','« FIN »'],['abo','Abonne-toi','« Abonne-toi pour la suite »'],['perso','Mon texte','Le texte que tu veux.']];
+function mst(s){ s.mont = s.mont || {}; const m = s.mont; if(!Array.isArray(m.clips)) m.clips = []; m.mode = m.mode || 'studio'; m.trans = m.trans || 'cut'; m.mvol = m.mvol ?? 0.25; m.duck = m.duck !== false; m.end = m.end ?? ''; m.endS = m.endS || 2; m.wm = m.wm || ''; m.wmPos = m.wmPos || 'hd'; m.sub = m.sub || ''; m.subPos = m.subPos || 'bas'; m.speed = m.speed || 1; m.q = m.q || (matchMedia('(max-width:900px)').matches ? '720' : '1080'); m.sfx = m.sfx || {}; m.subs = m.subs || {}; m.trim = m.trim || {}; return m; }
+const clipNum = name => { const b = String(name||'').replace(/\.[a-z0-9]+$/i,''); let x = b.match(/(?:plan|clip|shot|sc[eè]ne|p)[\s_\-.]*0*(\d{1,3})(?!\d)/i) || b.match(/^0*(\d{1,3})(?!\d)/) || b.match(/[\s_\-(]0*(\d{1,3})[\s_\-)]*$/); return x ? +x[1] : null; };
+function planDialog(s){ const map = {}; let L = (s.splans && s.splans.length) ? s.splans : splitPlans((s.gout && s.gout.script) || s.sreply || '');
+  L.forEach(x => { const t = String(x.p || ''); const m = t.match(/«\s*([^»]{3,240}?)\s*»/) || t.match(/[“"]([^”"]{3,240})[”"]/); if(m) map[x.n] = m[1].replace(/\s+/g,' ').trim(); }); return map; }
+async function mAutoFill(s, force){ const m = mst(s); if(m.clips.length && !force) return false;
+  const ks = (await IDB.op('readonly', st => st.getAllKeys()).catch(() => [])) || [];
+  const vs = ks.map(String).filter(k => k.startsWith(s.id + ':v')).map(k => ({k, n: +k.split(':v')[1]})).filter(x => x.n).sort((a,b) => a.n - b.n);
+  if(!vs.length) return false;
+  const keep = force ? m.clips.filter(c => !/:v\d+$/.test(c.k)) : [];
+  m.clips = [...vs.map(x => ({k:x.k, name:'Plan ' + x.n, n:x.n})), ...keep]; save(); return true; }
+function montHTML(s){ const m = mst(s); const el = !!FX;
+  const head = blk('Comment tu montes ton épisode ?', 'Tu peux changer à tout moment.', chs([['studio','Le studio monte ma vidéo','Tes clips bout à bout, transitions, musique, bruitages, sous-titres, filigrane et carton de fin. Tu télécharges la vidéo finie.'],['capcut','Je monte dans CapCut','Tu montes toi-même, plan par plan, avec ma méthode.']], m.mode, 'mmode'));
+  if(m.mode === 'capcut') return head + (FX ? FX.montage(s) : basicMontage(s));
+  setTimeout(() => mHydrate(s), 0);
+  const dlg = planDialog(s);
+  const rows = m.clips.map((c,i) => { const n = c.n || i+1; const tr = m.trim[c.k] || [];
+    return `<div class="mrow glass" data-mrow="${i}"><div class="mtop"><span class="mnum">${i+1}</span><div class="mname"><b>${esc(c.name || ('Clip ' + (i+1)))}</b><em data-mdur="${esc(c.k)}">…</em></div><div class="marr"><button type="button" class="eo" data-mup="${i}" aria-label="Monter">↑</button><button type="button" class="eo" data-mdown="${i}" aria-label="Descendre">↓</button><button type="button" class="eo" data-mrm="${i}" aria-label="Retirer">✕</button></div></div>
+     <div class="mopt"><label>Début <input class="in mi" type="number" step="0.1" min="0" data-mtrim="${esc(c.k)}:0" value="${tr[0] ?? ''}" placeholder="0"></label><label>Fin <input class="in mi" type="number" step="0.1" min="0" data-mtrim="${esc(c.k)}:1" value="${tr[1] ?? ''}" placeholder="fin"></label><label>Bruitage <select class="in" data-msfx="${esc(c.k)}">${MSFX.map(([k,t]) => `<option value="${k}" ${(m.sfx[c.k]||'')===k?'selected':''}>${t}</option>`).join('')}</select></label><button type="button" class="eo" data-msfxplay="${esc(c.k)}" aria-label="Écouter">▶</button></div>
+     ${m.sub ? `<input class="in msubin" data-msubt="${esc(c.k)}" placeholder="Sous-titre de ce plan (vide = pas de sous-titre)" value="${esc(m.subs[c.k] ?? dlg[n] ?? '')}">` : ''}</div>`; }).join('');
+  return head
+   + blk('Tes clips', 'Les vidéos créées dans le studio se placent toutes seules, dans l\'ordre des plans. Pour tes autres clips : nomme-les plan1, plan2, plan3… et ils se rangent tout seuls. Sinon, range-les avec les flèches.',
+     `<div class="mdrop" data-madd="1"><b>Dépose tous tes clips ici</b><span>ou touche pour les choisir · MP4 ou MOV</span></div>
+      <div class="cta" style="margin:12px 0"><button type="button" class="btn gl sm" data-mauto="1">Reprendre les vidéos du studio</button><button type="button" class="btn gl sm" data-msort="1">Ranger par numéro</button>${m.clips.length ? `<button type="button" class="btn gl sm" data-mclear="1">Tout retirer</button>` : ''}</div>
+      <div class="mlist">${rows || '<p class="sub" style="margin:0">Aucun clip pour l\'instant.</p>'}</div>
+      ${m.clips.length ? `<p class="sub" style="margin:10px 0 0">Début et fin : en secondes, pour couper le début ou la fin d'un clip. Vide = tout le clip.</p>` : ''}`)
+   + blk('Entre les clips', '', chs([['cut','Coupe sèche','Le rythme des séries virales.'],['black','Fondu au noir','Plus doux, pour les changements de scène.'],['flash','Flash blanc','Choc, révélation, combat.']], m.trans, 'mtrans')
+     + `<div class="fields" style="margin-top:14px;max-width:520px"><label class="fl"><span>Vitesse de toutes les vidéos</span><select class="in" data-mset="speed">${[[1,'Normale'],[1.1,'× 1,1'],[1.25,'× 1,25'],[1.5,'× 1,5']].map(([v,t]) => `<option value="${v}" ${+m.speed===v?'selected':''}>${t}</option>`).join('')}</select></label></div>`)
+   + blk('Musique (facultatif)', 'La musique baisse toute seule quand un personnage parle, et remonte dans les silences.',
+     `<div class="mdrop sm" data-mmusic="1"><b data-mmname="1">${m.music ? esc(m.music) : 'Dépose ta musique ici'}</b><span>${m.music ? 'Touche pour la changer' : 'MP3, M4A ou WAV'}</span></div>
+      ${m.music ? `<div class="mvol"><label>Volume sous les voix <input type="range" min="0" max="1" step="0.05" data-mset="mvol" value="${m.mvol}"></label><label class="chkl"><input type="checkbox" data-mbool="duck" ${m.duck?'checked':''}> Baisser sous les voix</label><button type="button" class="eo" data-mmusicrm="1">Retirer</button></div>` : ''}`)
+   + blk('Sous-titres (facultatif)', 'Le studio les écrit à partir des répliques de ton script. Tu peux aussi les faire dans CapCut.',
+     chs([['','Pas de sous-titres','Tu les fais dans CapCut ou un autre outil.'], ...MSUB], m.sub, 'msub')
+     + (m.sub ? `<div style="margin-top:12px">${chs([['bas','En bas','Au-dessus des boutons de TikTok.'],['milieu','Au milieu','Sous les visages.']], m.subPos, 'msubpos')}</div>` : ''))
+   + blk('Filigrane (facultatif)', 'Protège ta vidéo contre ceux qui la republient.',
+     chs([['','Pas de filigrane',''], ...MWM], m.wm, 'mwm')
+     + (m.wm ? `<div class="fields" style="margin-top:12px"><label class="fl"><span>Ton texte</span><input class="in" data-mset="wmTxt" value="${esc(m.wmTxt ?? s.title ?? '')}" placeholder="Ex. ton nom ou @tonpseudo"></label></div>${m.wm==='discret'||m.wm==='badge' ? chs([['hg','En haut à gauche',''],['hd','En haut à droite',''],['bg','En bas à gauche',''],['bd','En bas à droite','']], m.wmPos, 'mwmpos') : ''}` : ''))
+   + blk('Carton de fin (facultatif)', '', chs(MEND.map(([k,b,d]) => [k,b, k==='suivre' ? '« À suivre · Partie ' + ((s.part||1)+1) + ' »' : d]), m.end, 'mend')
+     + (m.end === 'perso' ? `<div class="fields" style="margin-top:12px"><label class="fl"><span>Ton texte de fin</span><input class="in" data-mset="endTxt" value="${esc(m.endTxt || '')}" placeholder="Ex. La suite ce soir à 20 h"></label></div>` : '')
+     + (m.end ? `<div class="fields" style="max-width:320px;margin-top:12px"><label class="fl"><span>Durée du carton</span><select class="in" data-mset="endS">${[2,3,4].map(v => `<option value="${v}" ${+m.endS===v?'selected':''}>${v} secondes</option>`).join('')}</select></label></div>` : ''))
+   + blk('Monter la vidéo', 'Le montage se fait en temps réel : il dure le temps de la vidéo. Garde cet onglet ouvert et l\'écran allumé jusqu\'à la fin.',
+     chs([['720','720p','Plus rapide, idéal sur téléphone.'],['1080','1080p','Qualité maximale, mieux sur ordinateur.']], m.q, 'mq')
+     + `<div class="cta" style="margin-top:14px"><button type="button" class="btn gd" data-mrender="1" ${m.clips.length?'':'disabled'}>Monter ma vidéo ${ARROW}</button><button type="button" class="btn gl" data-mstop="1" hidden>Arrêter</button></div>
+      <div class="mprog" hidden><div class="mbar"><span></span></div><em></em></div><div class="mstage" hidden><canvas id="mcanvas"></canvas></div><div class="mout" id="mout"></div>`)
+   + (el ? `<details class="glass blk mrules"><summary>Les règles de montage de ma méthode</summary>${FX.montage(s)}</details>` : lockF('Les règles de montage de ma méthode'))
+   + `<div class="cta" style="margin-top:6px"><button type="button" class="btn gd" data-step="${STEPS.findIndex(x => x.k === 'publier')}">Passer à la publication ${ARROW}</button></div>`; }
+let MURLS = [];
+async function mHydrate(s){ MURLS.forEach(u => URL.revokeObjectURL(u)); MURLS = [];
+  if(!mst(s).clips.length && !mst(s).noauto){ if(await mAutoFill(s)) return render(); }
+  for(const el of app.querySelectorAll('[data-mdur]')){ try{ const v = await IDB.get(el.dataset.mdur); if(!v || !v.blob){ el.textContent = 'introuvable sur cet appareil'; continue; } const d = await vidDur(v.blob); el.textContent = d ? d.toFixed(1).replace('.', ',') + ' s' : ''; }catch(e){} }
+  try{ const f = await IDB.get(s.id + ':mfinal'); const box = document.getElementById('mout'); if(f && f.blob && box && !box.innerHTML) showFinal(f.blob, f.ext || 'mp4'); }catch(e){} }
+const VDUR = new Map();
+function vidDur(blob){ if(VDUR.has(blob)) return Promise.resolve(VDUR.get(blob)); return new Promise(res => { const v = document.createElement('video'); v.preload = 'metadata'; const u = URL.createObjectURL(blob); v.onloadedmetadata = () => { const d = isFinite(v.duration) ? v.duration : 0; VDUR.set(blob, d); URL.revokeObjectURL(u); res(d); }; v.onerror = () => { URL.revokeObjectURL(u); res(0); }; v.src = u; }); }
+const mfile = Object.assign(document.createElement('input'), {type:'file', accept:'video/*', multiple:true, hidden:true}); document.body.appendChild(mfile);
+const afile = Object.assign(document.createElement('input'), {type:'file', accept:'audio/*', hidden:true}); document.body.appendChild(afile);
+async function mAdd(files){ const s = S(); if(!s) return; const m = mst(s); files = [...files].filter(f => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name)); if(!files.length) return toast('Choisis des fichiers vidéo.', true);
+  try{ for(const f of files){ const k = s.id + ':m' + uid(); await IDB.put(k, {blob:f, name:f.name}); m.clips.push({k, name:f.name, n: clipNum(f.name)}); }
+    if(m.clips.every(c => c.n)) m.clips.sort((a,b) => a.n - b.n); save(); render(); toast(files.length > 1 ? files.length + ' clips ajoutés ✓' : 'Clip ajouté ✓');
+  }catch(e){ toast('Impossible d\'enregistrer les clips sur cet appareil (mémoire pleine ?).', true); } }
+mfile.addEventListener('change', () => { const f = [...mfile.files]; mfile.value = ''; mAdd(f); });
+afile.addEventListener('change', async () => { const f = afile.files[0]; afile.value = ''; const s = S(); if(!f || !s) return; try{ await IDB.put(s.id + ':mmusic', {blob:f, name:f.name}); mst(s).music = f.name; save(); render(); toast('Musique ajoutée ✓'); }catch(e){ toast('Impossible d\'enregistrer la musique.', true); } });
+
+/* ---------- bruitages synthétisés (aucun droit d'auteur) ---------- */
+const SFXC = {};
+async function sfxBuf(name){ if(SFXC[name]) return SFXC[name]; const sr = 44100, dur = {whoosh:0.8, impact:1.4, coup:0.35, tension:2.2, coeur:1.7, revel:2.4}[name] || 1;
+  const oc = new OfflineAudioContext(1, Math.ceil(sr*dur), sr); const now = 0;
+  const noise = () => { const b = oc.createBuffer(1, Math.ceil(sr*dur), sr), d = b.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1; const n = oc.createBufferSource(); n.buffer = b; return n; };
+  const env = (g, a, peak, r) => { g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(peak, now + a); g.gain.exponentialRampToValueAtTime(0.0001, now + a + r); };
+  if(name === 'whoosh'){ const n = noise(), f = oc.createBiquadFilter(), g = oc.createGain(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(250, now); f.frequency.exponentialRampToValueAtTime(3200, now + 0.45); f.frequency.exponentialRampToValueAtTime(600, now + 0.8); env(g, 0.35, 0.9, 0.42); n.connect(f).connect(g).connect(oc.destination); n.start(); }
+  if(name === 'impact' || name === 'revel'){ const o = oc.createOscillator(), g = oc.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(75, now); o.frequency.exponentialRampToValueAtTime(32, now + 1.1); env(g, 0.01, 1, 1.2); o.connect(g).connect(oc.destination); o.start(); const n = noise(), f = oc.createBiquadFilter(), g2 = oc.createGain(); f.type = 'lowpass'; f.frequency.value = 900; env(g2, 0.005, 0.7, 0.35); n.connect(f).connect(g2).connect(oc.destination); n.start(); }
+  if(name === 'revel'){ [440, 660, 990].forEach((fq, i) => { const o = oc.createOscillator(), g = oc.createGain(); o.type = 'sine'; o.frequency.value = fq; g.gain.setValueAtTime(0.0001, 0.15); g.gain.exponentialRampToValueAtTime(0.18 / (i+1), 0.2); g.gain.exponentialRampToValueAtTime(0.0001, 2.3); o.connect(g).connect(oc.destination); o.start(0.15); }); }
+  if(name === 'coup'){ const o = oc.createOscillator(), g = oc.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, now); o.frequency.exponentialRampToValueAtTime(45, now + 0.18); env(g, 0.003, 1, 0.25); o.connect(g).connect(oc.destination); o.start(); const n = noise(), f = oc.createBiquadFilter(), g2 = oc.createGain(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.8; env(g2, 0.002, 0.8, 0.08); n.connect(f).connect(g2).connect(oc.destination); n.start(); }
+  if(name === 'tension'){ const n = noise(), f = oc.createBiquadFilter(), g = oc.createGain(); f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(300, now); f.frequency.exponentialRampToValueAtTime(4000, now + 2.1); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.6, now + 2.05); g.gain.exponentialRampToValueAtTime(0.0001, now + 2.2); n.connect(f).connect(g).connect(oc.destination); n.start(); const o = oc.createOscillator(), g2 = oc.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(110, now); o.frequency.exponentialRampToValueAtTime(440, now + 2.1); g2.gain.setValueAtTime(0.0001, now); g2.gain.exponentialRampToValueAtTime(0.12, now + 2.05); g2.gain.exponentialRampToValueAtTime(0.0001, now + 2.2); o.connect(g2).connect(oc.destination); o.start(); }
+  if(name === 'coeur'){ [0, 0.28, 0.85, 1.13].forEach((t0, i) => { const o = oc.createOscillator(), g = oc.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(65, t0); o.frequency.exponentialRampToValueAtTime(38, t0 + 0.18); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(i % 2 ? 0.7 : 1, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24); o.connect(g).connect(oc.destination); o.start(t0); o.stop(t0 + 0.3); }); }
+  const b = await oc.startRendering(); SFXC[name] = b; return b; }
+async function sfxPlay(name){ if(!name) return toast('Choisis d\'abord un bruitage.', true); const ac = new (window.AudioContext || window.webkitAudioContext)(); const b = await sfxBuf(name); const src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(); src.onended = () => ac.close(); }
+
+/* ---------- rendu ---------- */
+let MREC = null;
+function wrapWords(t){ const w = String(t||'').trim().split(/\s+/).filter(Boolean); const out = []; for(let i = 0; i < w.length; ){ const n = w.length - i <= 4 ? w.length - i : 3; out.push(w.slice(i, i + n)); i += n; } return out; }
+function drawSub(c, W, H, words, prog, st, pos){ if(!words || !words.length) return; const up = st === 'impact' || st === 'karaoke' || st === 'pop';
+  const txt = words.map(x => up ? x.toUpperCase() : x); const base = Math.round(W * (up ? 0.072 : 0.054)); c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.font = `${up ? 900 : 700} ${base}px ${up ? 'Montserrat' : 'Poppins'}, Arial, sans-serif`;
+  const y = H * (pos === 'milieu' ? 0.6 : (H > W ? 0.71 : 0.83)); const sp = c.measureText(' ').width; const ws = txt.map(x => c.measureText(x).width); let total = ws.reduce((a,b) => a + b, 0) + sp * (txt.length - 1);
+  let scale = Math.min(1, (W * 0.9) / total); if(scale < 1){ c.font = `${up ? 900 : 700} ${Math.round(base*scale)}px ${up ? 'Montserrat' : 'Poppins'}, Arial, sans-serif`; total *= scale; }
+  const ws2 = txt.map(x => c.measureText(x).width); const sp2 = c.measureText(' ').width; let x = W/2 - total/2; const fs = Math.round(base*scale);
+  if(st === 'boite'){ c.fillStyle = 'rgba(0,0,0,.72)'; const pad = fs*0.45; const r = fs*0.35, bx = W/2 - total/2 - pad, by = y - fs*0.75, bw = total + pad*2, bh = fs*1.5; c.beginPath(); c.moveTo(bx+r,by); c.arcTo(bx+bw,by,bx+bw,by+bh,r); c.arcTo(bx+bw,by+bh,bx,by+bh,r); c.arcTo(bx,by+bh,bx,by,r); c.arcTo(bx,by,bx+bw,by,r); c.closePath(); c.fill(); }
+  const key = txt.reduce((bi, w, i) => w.replace(/[^\p{L}\p{N}]/gu,'').length > txt[bi].replace(/[^\p{L}\p{N}]/gu,'').length ? i : bi, 0); const cur = Math.min(txt.length - 1, Math.floor(prog * txt.length));
+  txt.forEach((w, i) => { const cx = x + ws2[i]/2; c.lineWidth = Math.max(3, fs * (st === 'pop' ? 0.2 : 0.13)); c.strokeStyle = '#000';
+    let col = '#fff'; if(st === 'impact' && i === key) col = '#F5B800'; if(st === 'pop') col = '#FFE14D'; if(st === 'karaoke') col = i === cur ? '#F5B800' : (i < cur ? '#fff' : 'rgba(255,255,255,.75)');
+    if(st === 'pop'){ c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowOffsetY = fs*0.08; c.shadowBlur = 0; }
+    if(st !== 'boite') c.strokeText(w, cx, y); c.shadowColor = 'transparent'; c.fillStyle = col; c.fillText(w, cx, y); x += ws2[i] + sp2; });
+  c.restore(); }
+function drawWm(c, W, H, m){ const t = String(m.wmTxt || '').trim(); if(!m.wm || !t) return; c.save(); const u = W / 1080;
+  if(m.wm === 'centre'){ c.translate(W/2, H/2); c.rotate(-Math.PI/9); c.font = `900 ${Math.round(110*u)}px Montserrat, Arial`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,255,255,.13)'; c.fillText(t.toUpperCase(), 0, 0); c.restore(); return; }
+  if(m.wm === 'bande'){ const h = Math.round(64*u); c.fillStyle = 'rgba(11,11,11,.55)'; c.fillRect(0, 0, W, h); c.fillStyle = '#F5B800'; c.fillRect(0, h - 3*u, W, 3*u); c.font = `800 ${Math.round(30*u)}px Montserrat, Arial`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(t, W/2, h/2); c.restore(); return; }
+  const m2 = Math.round(40*u), top = m.wmPos[0] === 'h', left = m.wmPos[1] === 'g'; const y0 = top ? m2 + (H > W ? 110*u : 0) : H - m2 - (H > W ? 330*u : 0);
+  if(m.wm === 'discret'){ c.font = `700 ${Math.round(34*u)}px Poppins, Arial`; c.textAlign = left ? 'left' : 'right'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,255,255,.55)'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 6*u; c.fillText(t, left ? m2 : W - m2, y0); c.restore(); return; }
+  c.font = `900 ${Math.round(30*u)}px Montserrat, Arial`; const tw = c.measureText(t).width, ph = 56*u, pw = tw + 44*u; const x0 = left ? m2 : W - m2 - pw; const g = c.createLinearGradient(0, y0 - ph/2, 0, y0 + ph/2); g.addColorStop(0, '#FFE07A'); g.addColorStop(1, '#E39B00'); c.fillStyle = g;
+  const r = ph/2; c.beginPath(); c.moveTo(x0+r, y0-ph/2); c.arcTo(x0+pw, y0-ph/2, x0+pw, y0+ph/2, r); c.arcTo(x0+pw, y0+ph/2, x0, y0+ph/2, r); c.arcTo(x0, y0+ph/2, x0, y0-ph/2, r); c.arcTo(x0, y0-ph/2, x0+pw, y0-ph/2, r); c.closePath(); c.fill(); c.fillStyle = '#0b0b0b'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x0 + pw/2, y0 + 2*u); c.restore(); }
+function drawEnd(c, W, H, s, m, k){ const txt = m.end === 'suivre' ? 'À SUIVRE' : m.end === 'fin' ? 'FIN' : m.end === 'abo' ? 'ABONNE-TOI' : String(m.endTxt || '').trim(); const sub = m.end === 'suivre' ? 'PARTIE ' + ((s.part||1)+1) : m.end === 'abo' ? 'POUR LA SUITE' : '';
+  c.save(); c.fillStyle = '#07070A'; c.fillRect(0, 0, W, H); const g = c.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W,H)*0.6); g.addColorStop(0, 'rgba(245,184,0,.22)'); g.addColorStop(1, 'rgba(245,184,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const u = Math.min(W, H) / 1080, a = Math.min(1, k * 3); c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle';
+  let fs = 150*u; c.font = `900 ${fs}px Montserrat, Arial`; while(c.measureText(txt).width > W*0.86 && fs > 40){ fs -= 6; c.font = `900 ${fs}px Montserrat, Arial`; }
+  const gr = c.createLinearGradient(0, H/2 - fs/2, 0, H/2 + fs/2); gr.addColorStop(0, '#FFF3C4'); gr.addColorStop(.5, '#FFD84A'); gr.addColorStop(1, '#C98800'); c.fillStyle = gr; c.fillText(txt, W/2, H/2 - (sub ? fs*0.35 : 0));
+  if(sub){ c.font = `800 ${Math.round(fs*0.42)}px Montserrat, Arial`; c.fillStyle = '#fff'; c.fillText(sub, W/2, H/2 + fs*0.6); }
+  c.fillStyle = '#F5B800'; c.fillRect(W/2 - 60*u, H/2 + (sub ? fs*1.15 : fs*0.75), 120*u, 6*u); c.restore(); }
+function pickMime(){ const L = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']; for(const t of L){ try{ if(window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t; }catch(e){} } return ''; }
+function showFinal(blob, ext){ const box = document.getElementById('mout'); if(!box) return; const u = URL.createObjectURL(blob); MURLS.push(u); const s = S();
+  box.innerHTML = `<div class="mfinal glass"><video src="${u}" controls playsinline></video><div><h3 style="margin:0 0 6px">Ta vidéo est montée ✓</h3><p class="sub" style="margin:0 0 12px">${(blob.size/1048576).toFixed(1).replace('.', ',')} Mo · ${ext.toUpperCase()}${ext === 'webm' ? ' · Si TikTok refuse ce format, ouvre la vidéo dans CapCut et exporte-la en MP4.' : ''}</p><a class="btn gd" href="${u}" download="${esc(((s && s.title) || 'ma-video').replace(/[\\/:*?"<>|]+/g,' '))}${s && s.part > 1 ? ' - partie ' + s.part : ''}.${ext}">Télécharger ma vidéo</a></div></div>`; }
+async function mRender(btn){ const s = S(); if(!s || MREC) return; const m = mst(s); if(!m.clips.length) return toast('Ajoute d\'abord tes clips.', true);
+  const mime = pickMime(); if(!mime || !HTMLCanvasElement.prototype.captureStream) return toast('Ton navigateur ne sait pas enregistrer une vidéo : utilise Chrome, Edge ou Safari à jour, ou monte dans CapCut.', true);
+  const clips = []; for(const c of m.clips){ const v = await IDB.get(c.k).catch(() => null); if(v && v.blob) clips.push({c, blob:v.blob}); }
+  if(!clips.length) return toast('Tes clips ne sont plus sur cet appareil : ajoute-les à nouveau.', true);
+  const hi = m.q === '1080', yt = YT(s); const W = yt ? (hi ? 1920 : 1280) : (hi ? 1080 : 720), H = yt ? (hi ? 1080 : 720) : (hi ? 1920 : 1280);
+  const cv = document.getElementById('mcanvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); const stage = app.querySelector('.mstage'), prog = app.querySelector('.mprog'), bar = prog.querySelector('span'), lab = prog.querySelector('em'), stop = app.querySelector('[data-mstop]');
+  stage.hidden = false; prog.hidden = false; btn.disabled = true; stop.hidden = false; document.getElementById('mout').innerHTML = '';
+  try{ await document.fonts.load('900 40px Montserrat'); await document.fonts.load('700 40px Poppins'); }catch(e){}
+  const ac = new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); const dest = ac.createMediaStreamDestination();
+  const voice = ac.createGain(); voice.connect(dest); const an = ac.createAnalyser(); an.fftSize = 1024; voice.connect(an); const abuf = new Float32Array(an.fftSize);
+  const fx = ac.createGain(); fx.gain.value = 0.9; fx.connect(dest);
+  let mus = null, musG = null; if(m.music){ try{ const mv = await IDB.get(s.id + ':mmusic'); if(mv && mv.blob){ const buf = await ac.decodeAudioData(await mv.blob.arrayBuffer()); mus = ac.createBufferSource(); mus.buffer = buf; mus.loop = true; musG = ac.createGain(); musG.gain.value = +m.mvol; mus.connect(musG).connect(dest); } }catch(e){ toast('Musique illisible : la vidéo sera montée sans musique.', true); } }
+  const durs = []; for(const x of clips){ const d = await vidDur(x.blob); const tr = m.trim[x.c.k] || []; const a = Math.max(0, +tr[0] || 0), b = (tr[1] !== '' && tr[1] != null && +tr[1] > a) ? Math.min(+tr[1], d || +tr[1]) : (d || 6); durs.push({a, b}); }
+  const sp = +m.speed || 1; const total = durs.reduce((t, d) => t + (d.b - d.a) / sp, 0) + (m.end ? +m.endS : 0);
+  const stream = cv.captureStream(30); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  const chunks = []; const rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: hi ? 10e6 : 5e6, audioBitsPerSecond: 160000}); MREC = {rec, stop:false};
+  rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+  const done = new Promise(r => rec.onstop = r);
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H); rec.start(500); if(mus) mus.start();
+  let elapsed = 0; const sfxStart = async (name) => { if(!name) return; try{ const b = await sfxBuf(name); const src = ac.createBufferSource(); src.buffer = b; src.connect(fx); src.start(); }catch(e){} };
+  const draw = (v) => { const vw = v.videoWidth || W, vh = v.videoHeight || H; const r = Math.max(W / vw, H / vh); const dw = vw * r, dh = vh * r; c.drawImage(v, (W - dw)/2, (H - dh)/2, dw, dh); };
+  try{
+    for(let i = 0; i < clips.length && !MREC.stop; i++){ const {c: clip, blob} = clips[i], {a, b} = durs[i]; const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; const u = URL.createObjectURL(blob); v.src = u;
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('clip illisible : ' + (clip.name || i+1))); });
+      v.currentTime = a; await new Promise(r => { if(Math.abs(v.currentTime - a) < 0.05) return r(); v.onseeked = r; setTimeout(r, 1500); });
+      const srcN = ac.createMediaElementSource(v); srcN.connect(voice); v.playbackRate = sp;
+      const words = m.sub ? wrapWords(m.subs[clip.k] ?? planDialog(s)[clip.n || i+1] ?? '') : [];
+      sfxStart(m.sfx[clip.k] || ''); await v.play();
+      const len = b - a;
+      await new Promise(res => { const tick = () => { if(MREC.stop){ v.pause(); return res(); } const t = v.currentTime - a; if(t >= len - 0.02 || v.ended){ v.pause(); return res(); }
+          draw(v); const k = Math.max(0, Math.min(1, t / len));
+          if(words.length){ const gi = Math.min(words.length - 1, Math.floor(k * words.length)); const gk = (k * words.length) - gi; drawSub(c, W, H, words[gi], gk, m.sub, m.subPos); }
+          drawWm(c, W, H, m);
+          if(m.trans === 'black'){ const f = Math.max(i > 0 ? 1 - t / 0.25 : 0, (i < clips.length - 1 || m.end) ? 1 - (len - t) / 0.25 : 0); if(f > 0){ c.fillStyle = `rgba(0,0,0,${Math.min(1,f)})`; c.fillRect(0, 0, W, H); } }
+          if(m.trans === 'flash' && i > 0 && t < 0.15){ c.fillStyle = `rgba(255,255,255,${1 - t / 0.15})`; c.fillRect(0, 0, W, H); }
+          if(musG && m.duck){ an.getFloatTimeDomainData(abuf); let e = 0; for(let j = 0; j < abuf.length; j += 4) e += abuf[j]*abuf[j]; const rms = Math.sqrt(e / (abuf.length/4)); const tgt = rms > 0.025 ? +m.mvol : Math.min(1, +m.mvol * 2.2 + 0.05); musG.gain.setTargetAtTime(tgt, ac.currentTime, 0.25); }
+          const pr = (elapsed + t / sp) / total; bar.style.width = Math.min(100, pr * 100) + '%'; lab.textContent = 'Montage en cours… clip ' + (i+1) + ' sur ' + clips.length + ' · ' + Math.round(pr*100) + ' %';
+          requestAnimationFrame(tick); };
+        requestAnimationFrame(tick); });
+      try{ srcN.disconnect(); }catch(e){} URL.revokeObjectURL(u); elapsed += len / sp; }
+    if(m.end && !MREC.stop){ const t0 = performance.now(), d = (+m.endS) * 1000; if(musG) musG.gain.setTargetAtTime(Math.min(1, +m.mvol * 2.2 + 0.05), ac.currentTime, 0.2);
+      await new Promise(res => { const tick = () => { const k = (performance.now() - t0) / d; if(k >= 1 || MREC.stop) return res(); drawEnd(c, W, H, s, m, k); drawWm(c, W, H, m); bar.style.width = Math.min(100, ((elapsed + k * d / 1000) / total) * 100) + '%'; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); }
+    if(musG){ musG.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12); await new Promise(r => setTimeout(r, 350)); }
+  }catch(e){ toast('Montage interrompu : ' + e.message, true); MREC.stop = true; }
+  const stopped = MREC.stop; rec.stop(); await done; try{ if(mus) mus.stop(); }catch(e){} ac.close(); MREC = null;
+  stage.hidden = true; stop.hidden = true; btn.disabled = false; prog.hidden = true;
+  if(stopped) return toast('Montage arrêté.');
+  const ext = /mp4/.test(mime) ? 'mp4' : 'webm'; const blob = new Blob(chunks, {type: mime.split(';')[0]});
+  try{ await IDB.put(s.id + ':mfinal', {blob, name:(s.title || 'video'), ext}); }catch(e){}
+  showFinal(blob, ext); confetti && confetti(); toast('Ta vidéo est prête ✓'); }
+
+/* ---------- événements ---------- */
+document.addEventListener('click', async e => { const b = e.target.closest('button, [data-madd], [data-mmusic]'); if(!b) return; const s = S(); if(!s) return; const d = b.dataset;
+  if(d.dur){ if(d.dur !== 'x') s.dsec = d.dur; else if(DUR_TT.concat(DUR_YT).some(([v]) => String(v) === String(s.dsec))) s.dsec = YT(s) ? '600' : '75'; save(); render(); return toast(d.dur === 'x' ? 'Règle ta durée dans « Les bases de ta série ».' : 'Durée choisie : Claude découpera ton histoire en conséquence.'); }
+  if(d.msbase){ s.msBase = d.msbase; save(); render(); return; }
+  if(d.msgen) return msGen(b);
+  if(d.cbtype){ s.cbType = d.cbtype; save(); render(); return; }
+  if(d.cbfmt){ s.cbFmt = d.cbfmt; if(!s.cbN || ['2','4','8'].includes(String(s.cbN))) s.cbN = String(d.cbfmt === 'tournoi' ? 8 : d.cbfmt === 'equipes' ? 4 : d.cbfmt === 'duel' ? 2 : d.cbfmt === 'boss' ? 4 : 4); save(); render(); return; }
+  const m = s.mont ? mst(s) : null;
+  if(d.mmode){ mst(s).mode = d.mmode; save(); render(); return; }
+  if(!m) return;
+  if(d.madd !== undefined){ mfile.click(); return; }
+  if(d.mmusic !== undefined && !b.closest('[data-mmusicrm]')){ afile.click(); return; }
+  if(d.mmusicrm){ IDB.del(s.id + ':mmusic').catch(()=>{}); delete m.music; save(); render(); return; }
+  if(d.mauto){ if(await mAutoFill(s, true)) { render(); toast('Vidéos du studio ajoutées dans l\'ordre des plans ✓'); } else toast('Aucune vidéo créée dans le studio pour cette série.', true); return; }
+  if(d.msort){ const no = m.clips.filter(c => !(c.n || clipNum(c.name))); m.clips.forEach(c => { c.n = c.n || clipNum(c.name); }); m.clips = [...m.clips.filter(c => c.n).sort((a,b) => a.n - b.n), ...no]; save(); render(); return toast(no.length ? no.length + ' clip(s) sans numéro laissés à la fin : range-les avec les flèches.' : 'Clips rangés par numéro ✓'); }
+  if(d.mclear) return confirmBox('Retirer tous les clips du montage ?', () => { m.clips.forEach(c => { if(/:m[^:]+$/.test(c.k) && !/:mfinal$|:mmusic$/.test(c.k)) IDB.del(c.k).catch(()=>{}); }); m.clips = []; m.noauto = true; save(); render(); });
+  if(d.mup !== undefined){ const i = +d.mup; if(i > 0){ [m.clips[i-1], m.clips[i]] = [m.clips[i], m.clips[i-1]]; save(); render(); } return; }
+  if(d.mdown !== undefined){ const i = +d.mdown; if(i < m.clips.length - 1){ [m.clips[i+1], m.clips[i]] = [m.clips[i], m.clips[i+1]]; save(); render(); } return; }
+  if(d.mrm !== undefined){ const c = m.clips.splice(+d.mrm, 1)[0]; if(c && /:m[^:]+$/.test(c.k)) IDB.del(c.k).catch(()=>{}); save(); render(); return; }
+  if(d.mtrans){ m.trans = d.mtrans; save(); render(); return; }
+  if(d.msub !== undefined && b.closest('.choices')){ m.sub = d.msub; save(); render(); return; }
+  if(d.msubpos){ m.subPos = d.msubpos; save(); render(); return; }
+  if(d.mwm !== undefined && b.closest('.choices')){ m.wm = d.mwm; if(m.wm && m.wmTxt == null) m.wmTxt = s.title || ''; save(); render(); return; }
+  if(d.mwmpos){ m.wmPos = d.mwmpos; save(); render(); return; }
+  if(d.mend !== undefined && b.closest('.choices')){ m.end = d.mend; save(); render(); return; }
+  if(d.mq){ m.q = d.mq; save(); render(); return; }
+  if(d.msfxplay) return sfxPlay(m.sfx[d.msfxplay] || '');
+  if(d.mrender) return mRender(b);
+  if(d.mstop){ if(MREC) MREC.stop = true; return; }
+});
+app.addEventListener('input', e => { const s = S(); if(!s) return; const t = e.target, d = t.dataset;
+  if(d.cbf){ const [i,f] = d.cbf.split(':'); if(!Array.isArray(s.cbF)) s.cbF = []; s.cbF[+i] = s.cbF[+i] || {}; s.cbF[+i][f] = t.value; save(); refresh(); return; }
+  if(!s.mont) return; const m = mst(s);
+  if(d.mset){ m[d.mset] = t.value; save(); return; }
+  if(d.mtrim){ const [k, j] = [d.mtrim.slice(0, d.mtrim.lastIndexOf(':')), +d.mtrim.slice(d.mtrim.lastIndexOf(':') + 1)]; m.trim[k] = m.trim[k] || ['','']; m.trim[k][j] = t.value; save(); return; }
+  if(d.msubt){ m.subs[d.msubt] = t.value; save(); return; }
+});
+app.addEventListener('change', e => { const s = S(); if(!s || !s.mont) return; const t = e.target, d = t.dataset, m = mst(s);
+  if(d.msfx){ m.sfx[d.msfx] = t.value; save(); if(t.value) sfxPlay(t.value); return; }
+  if(d.mset){ m[d.mset] = t.value; save(); if(d.mset === 'speed' || d.mset === 'endS') return; return; }
+  if(d.mbool){ m[d.mbool] = t.checked; save(); return; }
+});
+app.addEventListener('dragover', e => { if(e.target.closest && e.target.closest('[data-madd],[data-mmusic]')){ e.preventDefault(); } });
+app.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('[data-madd],[data-mmusic]'); if(!z) return; e.preventDefault(); const f = [...(e.dataTransfer.files || [])]; if(!f.length) return;
+  if(z.dataset.madd !== undefined) return mAdd(f); const s = S(); if(!s) return; IDB.put(s.id + ':mmusic', {blob:f[0], name:f[0].name}).then(() => { mst(s).music = f[0].name; save(); render(); toast('Musique ajoutée ✓'); }); });
+
 }
 </script>
 
@@ -1632,6 +1894,16 @@ if(RM || seen) sp.classList.add('out'); else setTimeout(()=>sp.classList.add('ou
 #a2hs ol{margin:10px 0 0;padding-left:20px;color:#E9E6DE}
 #a2hs ol li{margin:3px 0}
 #a2hs .k{display:inline-block;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.1);font-weight:600}
+
+.cbf{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.cbr{padding:14px;border-radius:16px;display:grid;gap:8px}.cbr b{font:800 13px Montserrat;color:#F5B800;letter-spacing:.04em;text-transform:uppercase}
+.mdrop{border:2px dashed rgba(245,184,0,.45);border-radius:18px;padding:26px 16px;text-align:center;cursor:pointer;display:grid;gap:4px;background:rgba(245,184,0,.04);transition:.2s}.mdrop:hover{background:rgba(245,184,0,.09)}.mdrop b{font:800 17px Montserrat;color:#fff}.mdrop span{font:500 13px Poppins;color:rgba(255,255,255,.6)}.mdrop.sm{padding:16px}
+.mlist{display:grid;gap:10px}.mrow{padding:12px 14px;border-radius:16px;display:grid;gap:10px}.mtop{display:flex;align-items:center;gap:12px}.mnum{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#F5B800;color:#0b0b0b;font:900 15px Montserrat}.mname{flex:1;min-width:0;display:grid}.mname b{font:700 14px Poppins;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mname em{font:500 12px Poppins;color:rgba(255,255,255,.55);font-style:normal}.marr{display:flex;gap:6px}.marr .eo,.mopt .eo{min-width:38px;height:36px;border-radius:10px}
+.mopt{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.mopt label{display:grid;gap:4px;font:600 12px Poppins;color:rgba(255,255,255,.65)}.mopt .mi{width:86px}.mopt select{min-width:150px}.msubin{width:100%}
+.mvol{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:12px;font:600 13px Poppins}.mvol input[type=range]{accent-color:#F5B800;vertical-align:middle;width:180px}.chkl{display:flex;gap:6px;align-items:center}
+.mprog{margin-top:16px}.mbar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.mbar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#FFE07A,#F5B800);transition:width .3s}.mprog em{display:block;margin-top:8px;font:600 13px Poppins;color:rgba(255,255,255,.75);font-style:normal}
+.mstage{margin-top:14px;display:grid;place-items:center}.mstage canvas{max-width:100%;max-height:62vh;border-radius:14px;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mfinal{margin-top:16px;padding:16px;border-radius:18px;display:grid;grid-template-columns:minmax(0,320px) 1fr;gap:18px;align-items:center}.mfinal video{width:100%;max-height:60vh;border-radius:12px;background:#000}@media(max-width:700px){.mfinal{grid-template-columns:1fr}}
+.mstage[hidden],.mprog[hidden],.btn[hidden]{display:none!important}.mrules>summary{cursor:pointer;font:800 16px Montserrat;list-style:none}.mrules>summary::after{content:' ▾';color:#F5B800}.fl{display:grid;gap:6px;font:600 13px Poppins}
 </style>
 <div id="a2hs" role="dialog" aria-live="polite" aria-label="Installer Flash Studio" hidden>
   <div class="r"><img src="/apple-touch-icon.png?v=4" alt=""><div><b>Installe Flash Studio sur ton écran</b><span class="s">Ouvre-le en un geste, comme une application. C'est gratuit et ça prend 10 secondes.</span></div></div>
