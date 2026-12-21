@@ -1,0 +1,4 @@
+Musiques de la bibliothèque FreePD (Kevin MacLeod et artistes associés), dédiées au domaine public
+sous licence CC0 1.0 Universal : https://creativecommons.org/publicdomain/zero/1.0/
+Copie récupérée depuis le miroir public de FreePD (freepd.com fermé en 2025).
+Raccourcies à 2 min 30 au maximum et normalisées pour Flash Studio. Liste : index.json

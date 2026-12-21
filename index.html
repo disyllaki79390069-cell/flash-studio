@@ -1713,8 +1713,9 @@ function montHTML(s){ const m = mst(s); const el = !!FX;
    + blk('Durée finale de l\'épisode', 'Quel que soit le nombre de plans, ton épisode garde la durée choisie : le studio raccourcit d\'abord les plans sans paroles, puis accélère légèrement le film si besoin.', chs([['on','Ajuster à ma durée','Le film fait exactement la durée choisie.'],['off','Garder tout','Aucun ajustement : la durée dépend de tes clips.']], m.fit === false ? 'off' : 'on', 'mfit') + (m.fit !== false ? `<div class="fields" style="max-width:360px;margin-top:12px"><label class="fl"><span>Durée voulue (secondes)</span><input class="in" type="number" min="5" step="1" data-mset="fitS" value="${esc(m.fitS || s.dsec || 90)}"></label></div>` : '') + `<p class="sub" data-mfitinfo="1" style="margin:12px 0 0"></p>`)
    + blk('Entre les clips', '', chs([['auto','Automatique','Le studio choisit selon les scènes : fondu au noir quand le temps passe, coupe sèche dans la même scène, flash sur les chocs.'],['cut','Coupe sèche','Le rythme des séries virales.'],['black','Fondu au noir','Plus doux, pour les changements de scène.'],['flash','Flash blanc','Choc, révélation, combat.']], m.trans, 'mtrans')
      + `<div class="fields" style="margin-top:14px;max-width:520px"><label class="fl"><span>Vitesse de tous les clips (de 0,1 à 10)</span><input class="in" type="number" min="0.1" max="10" step="0.1" data-mset="speed" value="${m.speed}"></label><p class="sub" style="margin:6px 0 0">1 = normale. Un clip trop au ralenti ? Mets 2, 3 ou plus dans « Vitesse » sur ce clip seulement.</p></div>`)
-   + blk('Musique (facultatif)', 'La musique baisse toute seule quand un personnage parle, et remonte dans les silences.',
-     `<div class="mdrop sm" data-mmusic="1"><b data-mmname="1">${m.music ? esc(m.music) : 'Dépose ta musique ici'}</b><span>${m.music ? 'Touche pour la changer' : 'MP3, M4A ou WAV'}</span></div>
+   + blk('Musique', 'La musique baisse toute seule quand un personnage parle, et remonte dans les silences. Les musiques du studio sont libres de droits (domaine public).',
+     (!m.music ? `<label class="chkl" style="margin-bottom:10px"><input type="checkbox" data-mbool="musAuto" ${m.musAuto !== false ? 'checked' : ''}> Musique du studio choisie selon l'émotion du film</label>` + (m.musAuto !== false ? chs(MUSMOODS, m.musMood || 'auto', 'mmusmood') + `<div class="mvol" style="margin-top:10px"><label>Volume sous les voix <input type="range" min="0" max="1" step="0.05" data-mset="mvol" value="${m.mvol}"></label></div>` : '') + `<p class="sub" style="margin:12px 0 6px">Ou ta propre musique :</p>` : '')
+     + `<div class="mdrop sm" data-mmusic="1"><b data-mmname="1">${m.music ? esc(m.music) : 'Dépose ta musique ici'}</b><span>${m.music ? 'Touche pour la changer' : 'MP3, M4A ou WAV'}</span></div>
       ${m.music ? `<div class="mvol"><label>Volume sous les voix <input type="range" min="0" max="1" step="0.05" data-mset="mvol" value="${m.mvol}"></label><label class="chkl"><input type="checkbox" data-mbool="duck" ${m.duck?'checked':''}> Baisser sous les voix</label><button type="button" class="eo" data-mmusicrm="1">Retirer</button></div>` : ''}`)
    + blk('Sous-titres (facultatif)', 'Le studio les écrit à partir des répliques de ton script. Tu peux aussi les faire dans CapCut.',
      chs([['','Pas de sous-titres','Tu les fais dans CapCut ou un autre outil.'], ...MSUB], m.sub, 'msub')
@@ -1784,6 +1785,21 @@ async function sfxBuf(name){ if(SFXC[name]) return SFXC[name]; const lk = SFXOLD
 async function sfxPlay(name){ if(!name) return toast('Choisis d\'abord un bruitage.', true); const ac = new (window.AudioContext || window.webkitAudioContext)(); const b = await sfxBuf(name); const src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(); src.onended = () => ac.close(); }
 
 /* ---------- rendu ---------- */
+
+/* ---------- musiques libres de droits (FreePD, domaine public CC0) choisies selon l'émotion ---------- */
+let MUSLIB = null; const MUSC = {};
+async function musLib(){ if(MUSLIB) return MUSLIB; try{ MUSLIB = await (await fetch('m/music/index.json')).json(); }catch(e){ MUSLIB = []; } return MUSLIB; }
+const MOODMAP = {calme: 'calme', tension: 'tension', peur: 'tension', action: 'action', combat: 'combat', colere: 'combat', tristesse: 'tristesse', joie: 'joie', epique: 'epique', revelation: 'epique', mystere: 'mystere', comique: 'comique', romance: 'romance', africain: 'monde'};
+const MUSMOODS = [['auto', 'Automatique', 'Le studio change de musique selon les émotions du film.'], ['tension', 'Tension', ''], ['action', 'Action', ''], ['combat', 'Combat', ''], ['tristesse', 'Tristesse', ''], ['epique', 'Épique', ''], ['mystere', 'Mystère', ''], ['joie', 'Joie', ''], ['romance', 'Romance', ''], ['comique', 'Comique', ''], ['calme', 'Calme', ''], ['monde', 'Monde', '']];
+function musSections(m, clips, seed){ const D = m.dir || {}; const n = clips.length; let secs = [];
+  if(m.musMood && m.musMood !== 'auto') secs = [{de: 1, a: n, mood: m.musMood}];
+  else if(Array.isArray(D.musique) && D.musique.length){ for(const x of D.musique){ const de = Math.max(1, Math.min(n, +x.de || 1)), a = Math.max(de, Math.min(n, +x.a || n)); secs.push({de, a, mood: MOODMAP[String(x.style || '').toLowerCase()] || 'tension'}); } secs.sort((p, q) => p.de - q.de); }
+  else if(D.plans && D.plans.some(Boolean)){ let cur = null; D.plans.forEach((p, i) => { const mo = MOODMAP[(p && p.emotion) || ''] || 'tension'; if(cur && cur.mood === mo) cur.a = i + 1; else { cur = {de: i + 1, a: i + 1, mood: mo}; secs.push(cur); } }); const merged = []; for(const x of secs){ const prev = merged[merged.length - 1]; if(prev && x.a - x.de < 2){ prev.a = x.a; } else merged.push(x); } secs = merged; }
+  else secs = [{de: 1, a: n, mood: 'tension'}];
+  const fixed = []; let next = 1; for(const x of secs){ if(x.de < next) x.de = next; if(x.a < x.de) continue; fixed.push(x); next = x.a + 1; } if(fixed.length){ fixed[0].de = 1; fixed[fixed.length - 1].a = n; for(let i = 1; i < fixed.length; i++) fixed[i].de = fixed[i - 1].a + 1; } else fixed.push({de: 1, a: n, mood: 'tension'});
+  let h = 0; for(const ch of String(seed || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const used = {};
+  return musLib().then(lib => fixed.map((x, j) => { const pool = lib.filter(t => t.mood === x.mood); const list = pool.length ? pool : lib; let t = list[(h + j * 7) % Math.max(1, list.length)]; let tries = 0; while(t && used[t.k] && tries++ < list.length){ t = list[(h + j * 7 + tries) % list.length]; } if(t) used[t.k] = 1; return {...x, track: t}; })); }
+async function musBuf(k){ if(MUSC[k]) return MUSC[k]; const r = await fetch('m/music/' + k + '.mp3'); if(!r.ok) throw new Error('musique introuvable'); const b = await DCTX().decodeAudioData(await r.arrayBuffer()); MUSC[k] = b; return b; }
 let MREC = null, RTR = null;
 const TCUE = /lendemain|plus tard|des (jours|semaines|mois|années) (après|plus tard)|ce soir|ce matin|cette nuit|le soir|au matin|samedi|dimanche|lundi|mardi|mercredi|jeudi|vendredi|un an|deux ans|quelques jours/i;
 function transPlan(m, clips, texts){ if(m.trans && m.trans !== 'auto') return clips.map(() => m.trans); const D = (m.dir && m.dir.plans) || null;
@@ -2016,6 +2032,13 @@ async function mixAudio(s, m, clips, plan, SR, ui){ const n = Math.ceil((plan.to
   const ctx = new OfflineAudioContext(2, n, SR); const vs = ctx.createBufferSource(); vs.buffer = vbuf; vs.connect(ctx.destination); vs.start(0);
   const fx = ctx.createGain(); fx.gain.value = 0.9; fx.connect(ctx.destination);
   for(let i = 0; i < clips.length; i++){ for(const f of ((plan.fx || [])[i] || [])){ try{ const b = await sfxBuf(f.k); const x = ctx.createBufferSource(); x.buffer = b; const g = ctx.createGain(); const t0 = starts[i] + (f.at || 0); if(f.amb){ const e = starts[i] + plan.lens[i]; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.32, t0 + 0.4); g.gain.setValueAtTime(0.32, Math.max(t0 + 0.4, e - 0.4)); g.gain.linearRampToValueAtTime(0.0001, e); x.loop = true; x.connect(g).connect(ctx.destination); x.start(t0); x.stop(e + 0.05); } else { g.gain.value = 0.85; x.connect(g).connect(fx); x.start(t0); } }catch(e){} } }
+  if(!m.music && m.musAuto !== false){ try{ const secs = await musSections(m, clips, s.id + clips.length); const vol = +(m.mvol ?? 0.25), hi = Math.min(1, vol * 2.2 + 0.05); const mg = ctx.createGain(); mg.connect(ctx.destination);
+      const d0 = vbuf.getChannelData(0), d1 = vbuf.numberOfChannels > 1 ? vbuf.getChannelData(1) : d0; const step = Math.round(SR * 0.1); mg.gain.setValueAtTime(m.duck !== false ? hi : vol, 0);
+      if(m.duck !== false) for(let p = 0; p < vbuf.length; p += step){ let e = 0; for(let j = p; j < Math.min(vbuf.length, p + step); j += 8){ const x = (d0[j] + d1[j]) / 2; e += x*x; } const rms = Math.sqrt(e / (step/8)); mg.gain.setTargetAtTime(rms > 0.025 ? vol : hi, p / SR, 0.25); }
+      mg.gain.setTargetAtTime(0.0001, Math.max(0, plan.total - 0.6), 0.2);
+      for(const x of secs){ if(!x.track) continue; const t0 = starts[x.de - 1] || 0, t1 = (x.a < clips.length ? starts[x.a] : plan.total) + (x.a < clips.length ? 0.8 : 0); const b = await musBuf(x.track.k); const src = ctx.createBufferSource(); src.buffer = b; src.loop = true; const fg = ctx.createGain(); const fi = x.de > 1 ? 0.8 : 0.05;
+        fg.gain.setValueAtTime(0.0001, t0); fg.gain.linearRampToValueAtTime(1, t0 + fi); fg.gain.setValueAtTime(1, Math.max(t0 + fi, t1 - 0.8)); fg.gain.linearRampToValueAtTime(0.0001, t1); src.connect(fg).connect(mg); src.start(t0); src.stop(t1 + 0.05); }
+      plan.musInfo = secs.map(x => x.track ? x.mood : '').filter(Boolean); }catch(e){ console.warn('musique auto', e); } }
   if(m.music){ try{ const mv = await IDB.get(s.id + ':mmusic'); if(mv && mv.blob){ const mb = await ctx.decodeAudioData(await mv.blob.arrayBuffer()); const ms = ctx.createBufferSource(); ms.buffer = mb; ms.loop = true; const g = ctx.createGain(); const vol = +m.mvol, hi = Math.min(1, vol * 2.2 + 0.05);
     g.gain.setValueAtTime(m.duck ? hi : vol, 0); const d0 = vbuf.getChannelData(0), d1 = vbuf.numberOfChannels > 1 ? vbuf.getChannelData(1) : d0; const step = Math.round(SR * 0.1);
     if(m.duck) for(let p = 0; p < vbuf.length; p += step){ let e = 0; for(let j = p; j < Math.min(vbuf.length, p + step); j += 8){ const x = (d0[j] + d1[j]) / 2; e += x*x; } const rms = Math.sqrt(e / (step/8)); g.gain.setTargetAtTime(rms > 0.025 ? vol : hi, p / SR, 0.25); }
@@ -2123,7 +2146,7 @@ async function mRender0(btn){ const s = S(); if(!s) return; FAILR = ''; CAERR = 
   if(stopped || !out) return stopped ? toast('Montage arrêté.') : null;
   try{ await IDB.put(s.id + ':mfinal', {blob: out.blob, name:(s.title || 'video'), ext: out.ext}); }catch(e){}
   showFinal(out.blob, out.ext); try{ confetti(); }catch(e){}
-  const sec = (performance.now() - t0) / 1000; toast('Ta vidéo est prête ✓ ' + fmtS(plan.total) + ' montées en ' + fmtS(Math.max(1, sec)) + (mode === 'rapide' ? '' : ' (temps réel' + (FAILR ? ' — ' + FAILR : '') + ')') + '.' + bilan + (AINFO ? ' Son : ' + AINFO + ' · ' + AINFO2 + '.' : '')); m.diag = {at: Date.now(), mode, why: FAILR, ca: CAERR, sub: subSrc, n: clips.length}; save(); }
+  const sec = (performance.now() - t0) / 1000; toast('Ta vidéo est prête ✓ ' + fmtS(plan.total) + ' montées en ' + fmtS(Math.max(1, sec)) + (mode === 'rapide' ? '' : ' (temps réel' + (FAILR ? ' — ' + FAILR : '') + ')') + '.' + bilan + (plan.musInfo && plan.musInfo.length ? ' Musique : ' + plan.musInfo.join(' → ') + '.' : '') + (AINFO ? ' Son : ' + AINFO + ' · ' + AINFO2 + '.' : '')); m.diag = {at: Date.now(), mode, why: FAILR, ca: CAERR, sub: subSrc, n: clips.length}; save(); }
 
 /* ---------- événements ---------- */
 document.addEventListener('click', async e => { const b = e.target.closest('button, [data-madd], [data-mmusic], [data-mwmimg]'); if(!b) return; const s = S(); if(!s) return; const d = b.dataset;
@@ -2151,6 +2174,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('butt
   if(d.msubpos){ m.subPos = d.msubpos; save(); render(); return; }
   if(d.mwm !== undefined && b.closest('.choices')){ m.wm = d.mwm; if(m.wm && m.wmTxt == null) m.wmTxt = s.title || ''; save(); render(); return; }
   if(d.mwmpos){ m.wmPos = d.mwmpos; save(); render(); return; }
+  if(d.mmusmood){ m.musMood = d.mmusmood; save(); render(); return; }
   if(d.mend !== undefined && b.closest('.choices')){ m.end = d.mend; save(); render(); return; }
   if(d.mq){ m.q = d.mq; save(); render(); return; }
   if(d.msfxplay) return sfxPlay(m.sfx[d.msfxplay] || '');
@@ -2172,7 +2196,7 @@ app.addEventListener('input', e => { const s = S(); if(!s) return; const t = e.t
 app.addEventListener('change', e => { const s = S(); if(!s || !s.mont) return; const t = e.target, d = t.dataset, m = mst(s);
   if(d.msfx){ m.sfx[d.msfx] = t.value; save(); if(t.value) sfxPlay(t.value); return; }
   if(d.mset){ m[d.mset] = t.value; save(); if(d.mset === 'speed' || d.mset === 'endS') return; return; }
-  if(d.mbool){ m[d.mbool] = t.checked; save(); return; }
+  if(d.mbool){ m[d.mbool] = t.checked; save(); if(d.mbool === 'musAuto') render(); return; }
 });
 app.addEventListener('dragover', e => { if(e.target.closest && e.target.closest('[data-madd],[data-mmusic]')){ e.preventDefault(); } });
 app.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('[data-madd],[data-mmusic]'); if(!z) return; e.preventDefault(); const f = [...(e.dataTransfer.files || [])]; if(!f.length) return;
