@@ -1906,7 +1906,7 @@ async function openClip(blob){ let file = MP4Box.createFile(); const info = awai
   const next = async () => { for(;;){ if(err) throw err; if(frames.length) return frames.shift(); if(done) return null; feed(); await new Promise(r => setTimeout(r, 0)); } };
   const close = () => { frames.forEach(f => f.close()); frames.length = 0; try{ dec.close(); }catch(e){} };
   return {next, close, t0}; }
-let DCTX0 = null, FAILR = '', CAERR = '', RTAC = null; const DCTX = () => { if(!DCTX0) DCTX0 = new OfflineAudioContext(2, 1, 48000); return DCTX0; };
+let DCTX0 = null, FAILR = '', CAERR = '', RTAC = null, AINFO = ''; const DCTX = () => { if(!DCTX0) DCTX0 = new OfflineAudioContext(2, 1, 48000); return DCTX0; };
 async function clipAudio(blob, dctx){ const dec1 = async ctx => { const buf = await blob.arrayBuffer(); return await Promise.race([ctx.decodeAudioData(buf), new Promise((_, rej) => setTimeout(() => rej(new Error('lent')), 20000))]); };
   try{ return await dec1(DCTX()); }catch(e){ CAERR = 'A:' + (e && (e.name || e.message) || e); }
   try{ DCTX0 = null; return await dec1(DCTX()); }catch(e){ CAERR += ' B:' + (e && (e.name || e.message) || e); }
@@ -1935,7 +1935,7 @@ async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder 
   const FPS = 30, hi = W * H > 1e6; let vcfg = null, vmux = null;
   for(const [codec, mc] of [[hi ? 'avc1.640028' : 'avc1.4d401f', 'avc'], ['avc1.42001f', 'avc'], ['vp09.00.40.08', 'vp9']]){ const cfg = {codec, width: W, height: H, bitrate: hi ? 6e6 : 3.5e6, framerate: FPS}; if(mc === 'avc') cfg.avc = {format: 'avc'}; try{ if((await VideoEncoder.isConfigSupported(cfg)).supported){ vcfg = cfg; vmux = mc; break; } }catch(e){} }
   if(!vcfg){ FAILR = 'encodeur vidéo'; return null; } const SR = 48000; let acfg = null, amux = null;
-  for(const [codec, mc] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]){ const cfg = {codec, sampleRate: SR, numberOfChannels: 2, bitrate: 160000}; try{ if((await AudioEncoder.isConfigSupported(cfg)).supported){ acfg = cfg; amux = mc; break; } }catch(e){} }
+  for(const [codec, mc] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]){ const cfg = {codec, sampleRate: SR, numberOfChannels: 2, bitrate: 160000}; if(mc === 'aac') cfg.aac = {format: 'aac'}; try{ if((await AudioEncoder.isConfigSupported(cfg)).supported){ acfg = cfg; amux = mc; break; } }catch(e){} }
   if(!acfg){ FAILR = 'encodeur audio'; return null; }
   ui('Vérification du premier clip…', 0.005); try{ const o = await openClip(clips[0].blob); o.close(); }catch(e){ FAILR = 'lecture du clip 1 : ' + (e && e.message || e); return null; }
   let mix = await mixAudio(s, m, clips, plan, SR, ui);
@@ -1943,10 +1943,12 @@ async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder 
   if(!mix.heard && clips.length){ mix = null; FAILR = 'son illisible (' + (CAERR || '?') + ')'; return null; }
   const muxer = new Mp4Muxer.Muxer({target: new Mp4Muxer.ArrayBufferTarget(), video: {codec: vmux, width: W, height: H}, audio: {codec: amux, numberOfChannels: 2, sampleRate: SR}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'});
   let err = null; const venc = new VideoEncoder({output: (ch, md) => muxer.addVideoChunk(ch, md), error: e => { err = e; }}); venc.configure(vcfg);
-  const aenc = new AudioEncoder({output: (ch, md) => muxer.addAudioChunk(ch, md), error: e => { err = e; }}); aenc.configure(acfg);
+  let aN = 0, aB = 0, aDesc = false; const ASC = new Uint8Array([0x11, 0x90]);
+  const aenc = new AudioEncoder({output: (ch, md) => { if(aN === 0){ const dc = (md && md.decoderConfig) || {}; let desc = dc.description; aDesc = !!(desc && desc.byteLength); if(amux === 'aac' && !aDesc) desc = ASC; md = {decoderConfig: {codec: dc.codec || acfg.codec, sampleRate: dc.sampleRate || SR, numberOfChannels: dc.numberOfChannels || 2, ...(desc ? {description: desc} : {})}}; }
+    aN++; aB += ch.byteLength; muxer.addAudioChunk(ch, md); }, error: e => { err = e; }}); aenc.configure(acfg);
   let A0 = mix.getChannelData(0), A1 = mix.getChannelData(1); const AL = Math.min(mix.length, Math.ceil(plan.total * SR));
   for(let i = 0; i < AL; i += 4096){ const nn = Math.min(4096, AL - i); const d = new Float32Array(nn * 2); d.set(A0.subarray(i, i + nn), 0); d.set(A1.subarray(i, i + nn), nn); const ad = new AudioData({format: 'f32-planar', sampleRate: SR, numberOfFrames: nn, numberOfChannels: 2, timestamp: Math.round(i / SR * 1e6), data: d}); aenc.encode(ad); ad.close(); if(aenc.encodeQueueSize > 30) await new Promise(r => setTimeout(r, 0)); }
-  A0 = A1 = null; mix = null; await aenc.flush();
+  A0 = A1 = null; mix = null; await aenc.flush(); AINFO = amux + ' ' + Math.round(aB / 1024) + ' Ko' + (aDesc ? '' : ' (cfg ajoutée)'); if(aB < plan.total * 2000){ FAILR = 'encodage du son vide (' + AINFO + ')'; try{ venc.close(); aenc.close(); }catch(e){} return null; }
   const cv = document.getElementById('mcanvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); let fi = 0; const totalF = Math.round(plan.total * FPS);
   const emit = async () => { const fr = new VideoFrame(cv, {timestamp: Math.round(fi * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); venc.encode(fr, {keyFrame: fi % (FPS * 2) === 0}); fr.close(); fi++; if(err) throw err; while(venc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 1)); if(fi % 15 === 0){ ui('Montage en cours… ' + Math.round(fi / totalF * 100) + ' %', 0.1 + 0.9 * fi / totalF); await new Promise(r => setTimeout(r, 0)); } if(MREC && MREC.stop) throw new Error('stop'); };
   const draw = f => { const vw = f.displayWidth, vh = f.displayHeight, r = Math.max(W / vw, H / vh), dw = vw * r, dh = vh * r; c.drawImage(f, (W - dw)/2, (H - dh)/2, dw, dh); };
@@ -1994,7 +1996,7 @@ async function realtimeRender(s, m, clips, plan, W, H, ui){ const mime = pickMim
   } finally { rec.stop(); await done; try{ if(mus) mus.stop(); }catch(e){} ac.close(); }
   if(MREC.stop) return null;
   return {blob: new Blob(chunks, {type: mime.split(';')[0]}), ext: /mp4/.test(mime) ? 'mp4' : 'webm'}; }
-async function mRender(btn){ const s = S(); if(!s || MREC) return; FAILR = ''; CAERR = ''; try{ if(RTAC) RTAC.close(); }catch(e){} try{ RTAC = new (window.AudioContext || window.webkitAudioContext)(); RTAC.resume(); }catch(e){ RTAC = null; } const m = mst(s); if(!m.clips.length) return toast('Ajoute d\'abord tes clips.', true);
+async function mRender(btn){ const s = S(); if(!s || MREC) return; FAILR = ''; CAERR = ''; AINFO = ''; try{ if(RTAC) RTAC.close(); }catch(e){} try{ RTAC = new (window.AudioContext || window.webkitAudioContext)(); RTAC.resume(); }catch(e){ RTAC = null; } const m = mst(s); if(!m.clips.length) return toast('Ajoute d\'abord tes clips.', true);
   const clips = []; for(const c of m.clips){ const v = await IDB.get(c.k).catch(() => null); if(v && v.blob) clips.push({c, blob:v.blob}); }
   if(!clips.length) return toast('Tes clips ne sont plus sur cet appareil : ajoute-les à nouveau.', true);
   const hi = m.q === '1080', yt = YT(s); const W = yt ? (hi ? 1920 : 1280) : (hi ? 1080 : 720), H = yt ? (hi ? 1080 : 720) : (hi ? 1920 : 1280);
@@ -2017,7 +2019,7 @@ async function mRender(btn){ const s = S(); if(!s || MREC) return; FAILR = ''; C
   if(stopped || !out) return stopped ? toast('Montage arrêté.') : null;
   try{ await IDB.put(s.id + ':mfinal', {blob: out.blob, name:(s.title || 'video'), ext: out.ext}); }catch(e){}
   showFinal(out.blob, out.ext); try{ confetti(); }catch(e){}
-  const sec = (performance.now() - t0) / 1000; toast('Ta vidéo est prête ✓ ' + fmtS(plan.total) + ' montées en ' + fmtS(Math.max(1, sec)) + (mode === 'rapide' ? '' : ' (temps réel' + (FAILR ? ' — ' + FAILR : '') + ')') + '.' + bilan); m.diag = {at: Date.now(), mode, why: FAILR, ca: CAERR, sub: subSrc, n: clips.length}; save(); }
+  const sec = (performance.now() - t0) / 1000; toast('Ta vidéo est prête ✓ ' + fmtS(plan.total) + ' montées en ' + fmtS(Math.max(1, sec)) + (mode === 'rapide' ? '' : ' (temps réel' + (FAILR ? ' — ' + FAILR : '') + ')') + '.' + bilan + (mode === 'rapide' && AINFO ? ' Son : ' + AINFO + '.' : '')); m.diag = {at: Date.now(), mode, why: FAILR, ca: CAERR, sub: subSrc, n: clips.length}; save(); }
 
 /* ---------- événements ---------- */
 document.addEventListener('click', async e => { const b = e.target.closest('button, [data-madd], [data-mmusic], [data-mwmimg]'); if(!b) return; const s = S(); if(!s) return; const d = b.dataset;
