@@ -1676,7 +1676,7 @@ const MSFX = [['','Aucun'],['whoosh','Whoosh'],['impact','Boum'],['coup','Coup']
 const MSUB = [['impact','Impact','MAJUSCULES, mot clé en or'],['karaoke','Karaoké','Le mot dit s\'allume'],['pop','Pop','Jaune, gros contour noir'],['boite','Boîte','Texte sur fond noir arrondi'],['classique','Classique','Blanc avec contour, discret']];
 const MWM = [['logo','Mon logo','Ton propre filigrane en image (PNG transparent conseillé).'],['discret','Discret','Petit texte transparent dans un coin'],['badge','Badge doré','Pastille or avec ton nom'],['bande','Bande','Fine bande en haut de l\'image'],['centre','Anti-vol','Grand texte transparent au centre']];
 const MEND = [['','Pas de carton','Ton histoire se termine dans cette vidéo.'],['suivre','À suivre','« À suivre · Partie N »'],['fin','Fin','« FIN »'],['abo','Abonne-toi','« Abonne-toi pour la suite »'],['perso','Mon texte','Le texte que tu veux.']];
-function mst(s){ s.mont = s.mont || {}; const m = s.mont; if(!Array.isArray(m.clips)) m.clips = []; m.mode = m.mode || 'studio'; m.trans = m.trans || 'cut'; m.mvol = m.mvol ?? 0.25; m.duck = m.duck !== false; m.end = m.end ?? ''; m.endS = m.endS || 2; m.wm = m.wm || ''; m.wmPos = m.wmPos || 'hd'; m.sub = m.sub || ''; m.subPos = m.subPos || 'bas'; m.speed = m.speed || 1; m.q = m.q || '1080'; m.sfx = m.sfx || {}; m.subs = m.subs || {}; m.trim = m.trim || {}; m.words = m.words || {}; m.talk = m.talk || {}; if(m.v2 !== 1){ m.v2 = 1; if(!m.sub) m.sub = 'impact'; m.sfxAuto = true; } if(m.v3 !== 1){ m.v3 = 1; m.talk = {}; m.words = {}; m.atrim = {}; for(const k in (m.trim || {})) delete m.trim[k]; for(const k in (m.sfx || {})) if(m.sfx[k] === '') delete m.sfx[k]; if(!m.sub) m.sub = 'impact'; m.sfxAuto = true; } if(!m.atrim) m.atrim = {}; return m; }
+function mst(s){ s.mont = s.mont || {}; const m = s.mont; if(!Array.isArray(m.clips)) m.clips = []; m.mode = m.mode || 'studio'; m.trans = m.trans || 'cut'; m.mvol = m.mvol ?? 0.25; m.duck = m.duck !== false; m.end = m.end ?? ''; m.endS = m.endS || 2; m.wm = m.wm || ''; m.wmPos = m.wmPos || 'hd'; m.sub = m.sub || ''; m.subPos = m.subPos || 'bas'; m.speed = m.speed || 1; m.q = m.q || '1080'; m.sfx = m.sfx || {}; m.subs = m.subs || {}; m.trim = m.trim || {}; m.words = m.words || {}; m.talk = m.talk || {}; if(m.v2 !== 1){ m.v2 = 1; if(!m.sub) m.sub = 'impact'; m.sfxAuto = true; } if(m.v3 === 1 && m.v4 !== 1){ m.v4 = 1; m.talk = {}; m.words = {}; for(const k in (m.atrim || {})) delete m.trim[k]; m.atrim = {}; } if(m.v3 !== 1){ m.v4 = 1; m.v3 = 1; m.talk = {}; m.words = {}; m.atrim = {}; for(const k in (m.trim || {})) delete m.trim[k]; for(const k in (m.sfx || {})) if(m.sfx[k] === '') delete m.sfx[k]; if(!m.sub) m.sub = 'impact'; m.sfxAuto = true; } if(!m.atrim) m.atrim = {}; return m; }
 const isHook = name => /(^|[^a-z])(hook|accroche)/i.test(String(name||''));
 const clipSort = L => { const hk = L.filter(c => c.hook), rest = L.filter(c => !c.hook); const by = (a,b) => (a.n ?? 1e9) - (b.n ?? 1e9); return [...hk.sort(by), ...rest.sort(by)]; };
 const clipNum = name => { const b = String(name||'').replace(/\.[a-z0-9]+$/i,''); let x = b.match(/(?:plan|clip|shot|sc[eè]ne|p)[\s_\-.]*0*(\d{1,3})(?!\d)/i) || b.match(/^0*(\d{1,3})(?!\d)/) || b.match(/[\s_\-(]0*(\d{1,3})[\s_\-)]*$/); return x ? +x[1] : null; };
@@ -1737,10 +1737,10 @@ async function speechSpan(blob, keepNo){ const oc = null; let ab; try{ await lib
   const data = []; for(let c = 0; c < ch; c++) data.push(ab.getChannelData(c));
   const rms = new Float32Array(F); for(let f = 0; f < F; f++){ let e = 0; for(let c = 0; c < ch; c++){ const d = data[c]; for(let i = f*W; i < (f+1)*W; i += 2) e += d[i]*d[i]; } rms[f] = Math.sqrt(e / (W/2) / ch); }
   const sorted = Array.from(rms).sort((a,b) => a - b); const floor = sorted[Math.floor(F*0.2)], peak = sorted[Math.floor(F*0.98)];
-  const thr = Math.max(Math.min(floor * 3, peak * 0.5), peak * 0.18, 0.012); const dur = n / sr;
+  const thr = Math.max(Math.min(floor * 2.2, peak * 0.4), peak * 0.12, 0.01); const dur = n / sr;
   let first = -1, last = -1, voiced = 0; for(let f = 0; f < F; f++){ if(rms[f] > thr){ voiced++; if(first < 0) first = f; last = f; } }
   if(voiced * 0.02 < 0.35 || peak < 0.02){ const a = Math.min(0.3, dur * 0.1); return {a: +a.toFixed(2), b: +Math.min(dur, a + keepNo).toFixed(2), talk:false, dur}; }
-  const a = Math.max(0, first * 0.02 - 0.2), b = Math.min(dur, (last + 1) * 0.02 + 0.6);
+  let a = Math.max(0, first * 0.02 - 0.3), b = Math.min(dur, (last + 1) * 0.02 + 0.7); if(a < 0.6) a = 0; if(dur - b < 0.8) b = dur;
   return {a: +a.toFixed(2), b: +b.toFixed(2), talk:true, dur}; }
 async function autoTrim(btn){ const s = S(); if(!s) return; const m = mst(s); if(!m.clips.length) return toast('Ajoute d\'abord tes clips.', true);
   btn.disabled = true; const old = btn.innerHTML; let done = 0, talk = 0, saved = 0;
@@ -1817,7 +1817,7 @@ function fitPlan(s, m, clips, durs){ const MAXV = 1, MAXN = 2.2; const talk = cl
   const adj = durs.map(d => ({a:d.a, b:d.b})); const L = durs.map((d,i) => (d.b - d.a) / sp0[i]); const endS = m.end ? +m.endS : 0; const sum = A => A.reduce((a,b) => a + b, 0);
   const raw = sum(L) + endS; const T = Math.max(5, parseFloat(String(m.fitS || s.dsec || 90).replace(',', '.')) || 90); const ext = L.map(() => 1); let cut = 0, over = 0;
   if(m.fit !== false && raw > T + 0.2){ over = raw - T;
-    for(let i = 0; i < L.length && over > 0; i++){ if(talk[i]) continue; const take = Math.min(Math.max(0, L[i] - 1.2), over); if(take > 0){ adj[i].b -= take * sp0[i]; L[i] -= take; over -= take; cut += take; } }
+    for(let i = 0; i < L.length && over > 0; i++){ if(talk[i] || clips[i].c.hook) continue; const take = Math.min(Math.max(0, L[i] - 2.5), over); if(take > 0){ adj[i].b -= take * sp0[i]; L[i] -= take; over -= take; cut += take; } }
     const grp = (ids, max) => { if(over <= 0 || !ids.length) return; const tot = sum(ids.map(i => L[i])); const f = Math.min(max, tot / Math.max(0.01, tot - over)); ids.forEach(i => { ext[i] = f; }); over -= tot - tot / f; };
     grp(L.map((x,i) => i).filter(i => !talk[i]), MAXN); grp(L.map((x,i) => i).filter(i => talk[i]), MAXV); over = Math.max(0, over); }
   const lens = L.map((x,i) => x / ext[i]); const vx = Math.max(1, ...ext.filter((x,i) => talk[i])), nx = Math.max(1, ...ext.filter((x,i) => !talk[i]));
@@ -1835,6 +1835,9 @@ function wavB64(ab, from, to, rate){ const sr = rate || 16000; const a = Math.ma
   for(let i = 0; i < n; i++){ const j = Math.floor((a * sr + i) * r); const x = Math.max(-1, Math.min(1, ((ch0[j] || 0) + (ch1[j] || 0)) / 2)); v.setInt16(44 + i*2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
   const u = new Uint8Array(buf); let s2 = ''; for(let i = 0; i < u.length; i += 32768) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return 'data:audio/wav;base64,' + btoa(s2); }
 const joinW = w => (w || []).map(x => x.w).join(' ');
+function voicedTimes(ab, a, b){ if(!ab) return null; const sr = ab.sampleRate, W = Math.round(sr * 0.02), c0 = ab.getChannelData(0), i0 = Math.floor(a * sr), i1 = Math.min(ab.length, Math.floor(b * sr)); const fr = []; for(let i = i0; i + W <= i1; i += W){ let e = 0; for(let j = i; j < i + W; j += 2) e += c0[j] * c0[j]; fr.push(Math.sqrt(e / (W / 2))); }
+  if(fr.length < 5) return null; const so = fr.slice().sort((x, y) => x - y), thr = Math.max(so[Math.floor(fr.length * 0.2)] * 2.5, so[Math.floor(fr.length * 0.95)] * 0.15, 0.008); const v = []; fr.forEach((x, k) => { if(x > thr) v.push(a + k * 0.02); }); return v.length >= 5 ? v : null; }
+function spreadVoiced(text, vt){ const ws = String(text || '').split(/\s+/).filter(Boolean); if(!ws.length || !vt) return null; const tot = ws.reduce((x,w) => x + w.length + 1, 0); let acc = 0; return ws.map(w => { const k0 = Math.floor(acc / tot * vt.length); acc += w.length + 1; const k1 = Math.max(k0, Math.min(vt.length - 1, Math.floor(acc / tot * vt.length) - 1)); return {w, s: vt[k0], e: vt[k1] + 0.02}; }); }
 function spreadWords(text, a, b){ const ws = String(text || '').split(/\s+/).filter(Boolean); if(!ws.length) return []; const tot = ws.reduce((x,w) => x + w.length + 2, 0); const L = Math.max(0.5, b - a); let t = a; return ws.map(w => { const d = L * (w.length + 2) / tot; const o = {w, s: t, e: t + d}; t += d; return o; }); }
 let GMODEL = null;
 const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('L\'écoute a pris trop de temps.')), ms))]);
@@ -1850,14 +1853,16 @@ async function transcribeClips(s, m, clips, ui){ const todo = []; for(let i = 0;
       }catch(e){ ok = false; break; } }
     if(ok) return 'openai'; }
   { try{ if(ui) ui('Sous-titres : j\'écoute tes clips avec Google…', 0.02); const parts = [], bounds = []; let T = 0; const SR = 8000;
-      let qn = 0; for(const i of todo){ qn++; if(ui) ui('Sous-titres : je prépare le son… clip ' + qn + ' sur ' + todo.length, 0.02); const ab = await clipAudio(clips[i].blob, dctx); if(!ab) continue; const [a, b0] = span(i); const b = b0 > a ? Math.min(b0, ab.duration) : ab.duration; parts.push({ab, a, b}); bounds.push({i, from: T, to: T + (b - a)}); T += (b - a) + 1.2; }
+      let qn = 0; for(const i of todo){ qn++; if(ui) ui('Sous-titres : je prépare le son… clip ' + qn + ' sur ' + todo.length, 0.02); let ab = await clipAudio(clips[i].blob, dctx); if(!ab) continue; const [a, b0] = span(i); const b = b0 > a ? Math.min(b0, ab.duration) : ab.duration;
+        const c0 = ab.getChannelData(0), c1 = ab.numberOfChannels > 1 ? ab.getChannelData(1) : c0, r = ab.sampleRate / SR, len = Math.max(0, Math.floor((b - a) * SR)), pcm = new Float32Array(len); for(let q = 0; q < len; q++){ const z = Math.floor((a * SR + q) * r); pcm[q] = ((c0[z] || 0) + (c1[z] || 0)) / 2; }
+        parts.push(pcm); bounds.push({i, from: T, to: T + (b - a), vt: voicedTimes(ab, a, b)}); T += (b - a) + 1.2; ab = null; }
       if(!parts.length) return 'none'; const N = Math.ceil(T * SR), mix = new Float32Array(N); let off = 0;
-      for(const p of parts){ const c0 = p.ab.getChannelData(0), c1 = p.ab.numberOfChannels > 1 ? p.ab.getChannelData(1) : c0, r = p.ab.sampleRate / SR, len = Math.floor((p.b - p.a) * SR); for(let j = 0; j < len && off + j < N; j++){ const q = Math.floor((p.a * SR + j) * r); mix[off + j] = ((c0[q] || 0) + (c1[q] || 0)) / 2; } off += len + Math.round(1.2 * SR); }
+      for(const pcm of parts){ mix.set(pcm.subarray(0, Math.max(0, Math.min(pcm.length, N - off))), off); off += pcm.length + Math.round(1.2 * SR); }
       const ob = new AudioBuffer({length: N, numberOfChannels: 1, sampleRate: SR}); ob.copyToChannel(mix, 0); const b64 = wavB64(ob, 0, 0, SR).split(',')[1];
       if(ui) ui('Sous-titres : j\'écoute tes ' + bounds.length + ' clips parlés… (moins d\'une minute)', 0.03); const list = bounds.map((x, n) => `Segment ${n+1} : de ${x.from.toFixed(1)} s à ${x.to.toFixed(1)} s`).join('\n'); const model = await gemText();
       const d = await withTimeout(relay({prov: 'google', subs: 1, path: '/v1beta/models/' + model + ':generateContent', body: {contents: [{parts: [{inline_data: {mime_type: 'audio/wav', data: b64}}, {text: 'Transcris mot pour mot, en français, ce qui est dit dans chaque segment de cet audio. Les segments sont séparés par un silence.\n' + list + '\nRéponds uniquement en JSON : {"segments":[{"n":1,"texte":"..."}]}. Mets un texte vide pour un segment sans paroles. N\'invente rien, ne traduis pas.'}]}], generationConfig: {responseMimeType: 'application/json', temperature: 0}}}), 100000);
       const txt = (((d.candidates || [])[0] || {}).content || {parts: []}).parts.map(x => x.text || '').join(''); const js = JSON.parse(txt.replace(/^```json|```$/g, '').trim()); const seg = js.segments || js;
-      for(const g of seg){ const bd = bounds[(+g.n || 0) - 1]; if(!bd) continue; const k = clips[bd.i].c.k; const [a, b0] = span(bd.i); const t = String(g.texte || g.text || '').trim(); m.words[k] = t ? spreadWords(t, a + 0.15, (b0 > a ? b0 : a + (bd.to - bd.from)) - 0.45) : []; }
+      for(const g of seg){ const bd = bounds[(+g.n || 0) - 1]; if(!bd) continue; const k = clips[bd.i].c.k; const [a, b0] = span(bd.i); const t = String(g.texte || g.text || '').trim(); m.words[k] = t ? (spreadVoiced(t, bd.vt) || spreadWords(t, a + 0.15, (b0 > a ? b0 : a + (bd.to - bd.from)) - 0.45)) : []; }
       save(); return 'google'; }catch(e){ toast('Sous-titres automatiques : ' + e.message + ' Les sous-titres viendront du script.', true); } }
   return 'none'; }
 function timedSub(c, W, H, m, wt, mt){ let idx = -1; for(let j = 0; j < wt.length; j++){ if(wt[j].s <= mt + 0.05) idx = j; else break; } if(idx < 0) return; const g = Math.floor(idx / 3), grp = wt.slice(g * 3, g * 3 + 3); if(mt > grp[grp.length - 1].e + 0.45) return; drawSub(c, W, H, grp.map(x => x.w), (idx - g * 3 + 0.5) / grp.length, m.sub, m.subPos); }
@@ -1900,8 +1905,10 @@ async function openClip(blob){ let file = MP4Box.createFile(); const info = awai
   const next = async () => { for(;;){ if(err) throw err; if(frames.length) return frames.shift(); if(done) return null; feed(); await new Promise(r => setTimeout(r, 0)); } };
   const close = () => { frames.forEach(f => f.close()); frames.length = 0; try{ dec.close(); }catch(e){} };
   return {next, close, t0}; }
-let DCTX0 = null; const DCTX = () => { if(!DCTX0) DCTX0 = new OfflineAudioContext(2, 1, 44100); return DCTX0; };
-async function clipAudio(blob, dctx){ dctx = DCTX(); try{ const buf = await blob.arrayBuffer(); return await Promise.race([dctx.decodeAudioData(buf), new Promise((_, rej) => setTimeout(() => rej(new Error('lent')), 20000))]); }catch(e){}
+let DCTX0 = null, FAILR = '', CAERR = '', RTAC = null; const DCTX = () => { if(!DCTX0) DCTX0 = new OfflineAudioContext(2, 1, 44100); return DCTX0; };
+async function clipAudio(blob, dctx){ const dec1 = async ctx => { const buf = await blob.arrayBuffer(); return await Promise.race([ctx.decodeAudioData(buf), new Promise((_, rej) => setTimeout(() => rej(new Error('lent')), 20000))]); };
+  try{ return await dec1(DCTX()); }catch(e){ CAERR = 'A:' + (e && (e.name || e.message) || e); }
+  try{ DCTX0 = null; return await dec1(DCTX()); }catch(e){ CAERR += ' B:' + (e && (e.name || e.message) || e); }
   if(!window.AudioDecoder) return null; let file = MP4Box.createFile(); const info = await new Promise(async (res, rej) => { file.onError = () => rej(new Error('x')); file.onReady = res; let b = await blob.arrayBuffer(); b.fileStart = 0; file.appendBuffer(b); b = null; file.flush(); setTimeout(() => rej(new Error('x')), 8000); }).catch(() => null);
   const tr = info && info.audioTracks[0]; if(!tr) return null; const ss = []; file.onSamples = (id, u, x) => { for(const y of x) ss.push({is_sync: y.is_sync, cts: y.cts, duration: y.duration, timescale: y.timescale, data: y.data.slice()}); }; file.setExtractionOptions(tr.id, null, {nbSamples: 1e9}); file.start(); file.flush();
   let desc; try{ const e = file.getTrackById(tr.id).mdia.minf.stbl.stsd.entries[0]; const es = e.esds && e.esds.esd && e.esds.esd.descs && e.esds.esd.descs[0] && e.esds.esd.descs[0].descs && e.esds.esd.descs[0].descs[0]; if(es && es.data) desc = es.data; }catch(e){} file = null;
@@ -1922,16 +1929,16 @@ async function mixAudio(s, m, clips, plan, SR, ui){ const n = Math.ceil((plan.to
     if(m.duck) for(let p = 0; p < vbuf.length; p += step){ let e = 0; for(let j = p; j < Math.min(vbuf.length, p + step); j += 8){ const x = (d0[j] + d1[j]) / 2; e += x*x; } const rms = Math.sqrt(e / (step/8)); g.gain.setTargetAtTime(rms > 0.025 ? vol : hi, p / SR, 0.25); }
     const end = plan.total; g.gain.setTargetAtTime(0.0001, Math.max(0, end - 0.5), 0.15); ms.connect(g).connect(ctx.destination); ms.start(0); ms.stop(end + 0.1); } }catch(e){ toast('Musique illisible : la vidéo sera montée sans musique.', true); } }
   const out = await ctx.startRendering(); out.heard = heard; return out; }
-async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder || !window.VideoDecoder || !window.AudioEncoder || !window.AudioData || !window.VideoFrame) return null;
-  try{ await libsReady(); }catch(e){ return null; }
+async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder || !window.VideoDecoder || !window.AudioEncoder || !window.AudioData || !window.VideoFrame){ FAILR = 'webcodecs absent'; return null; }
+  try{ await libsReady(); }catch(e){ FAILR = 'bibliothèques'; return null; }
   const FPS = 30, hi = W * H > 1e6; let vcfg = null, vmux = null;
   for(const [codec, mc] of [[hi ? 'avc1.640028' : 'avc1.4d401f', 'avc'], ['avc1.42001f', 'avc'], ['vp09.00.40.08', 'vp9']]){ const cfg = {codec, width: W, height: H, bitrate: hi ? 6e6 : 3.5e6, framerate: FPS}; if(mc === 'avc') cfg.avc = {format: 'avc'}; try{ if((await VideoEncoder.isConfigSupported(cfg)).supported){ vcfg = cfg; vmux = mc; break; } }catch(e){} }
-  if(!vcfg) return null; const SR = 48000; let acfg = null, amux = null;
+  if(!vcfg){ FAILR = 'encodeur vidéo'; return null; } const SR = 48000; let acfg = null, amux = null;
   for(const [codec, mc] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]){ const cfg = {codec, sampleRate: SR, numberOfChannels: 2, bitrate: 160000}; try{ if((await AudioEncoder.isConfigSupported(cfg)).supported){ acfg = cfg; amux = mc; break; } }catch(e){} }
-  if(!acfg) return null;
-  ui('Vérification du premier clip…', 0.005); try{ const o = await openClip(clips[0].blob); o.close(); }catch(e){ return null; }
+  if(!acfg){ FAILR = 'encodeur audio'; return null; }
+  ui('Vérification du premier clip…', 0.005); try{ const o = await openClip(clips[0].blob); o.close(); }catch(e){ FAILR = 'lecture du clip 1 : ' + (e && e.message || e); return null; }
   let mix = await mixAudio(s, m, clips, plan, SR, ui);
-  if(!mix.heard && clips.length){ mix = null; toast('Le son de tes clips n\'a pas pu être lu par le montage rapide : je passe au montage temps réel, avec le son.', true); return null; }
+  if(!mix.heard && clips.length){ mix = null; FAILR = 'son illisible (' + (CAERR || '?') + ')'; return null; }
   const muxer = new Mp4Muxer.Muxer({target: new Mp4Muxer.ArrayBufferTarget(), video: {codec: vmux, width: W, height: H}, audio: {codec: amux, numberOfChannels: 2, sampleRate: SR}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'});
   let err = null; const venc = new VideoEncoder({output: (ch, md) => muxer.addVideoChunk(ch, md), error: e => { err = e; }}); venc.configure(vcfg);
   const aenc = new AudioEncoder({output: (ch, md) => muxer.addAudioChunk(ch, md), error: e => { err = e; }}); aenc.configure(acfg);
@@ -1956,7 +1963,7 @@ async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder 
   return {blob: new Blob([muxer.target.buffer], {type: 'video/mp4'}), ext: 'mp4', codec: vmux}; }
 async function realtimeRender(s, m, clips, plan, W, H, ui){ const mime = pickMime(); if(!mime || !HTMLCanvasElement.prototype.captureStream) throw new Error('Ton navigateur ne sait pas fabriquer une vidéo : utilise Chrome, Edge ou Safari à jour, ou monte dans CapCut.');
   const cv = document.getElementById('mcanvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); const hi = W * H > 1e6;
-  const ac = new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); const dest = ac.createMediaStreamDestination();
+  const ac = RTAC || new (window.AudioContext || window.webkitAudioContext)(); RTAC = null; try{ await ac.resume(); }catch(e){} const dest = ac.createMediaStreamDestination();
   const voice = ac.createGain(); voice.connect(dest); const an = ac.createAnalyser(); an.fftSize = 1024; voice.connect(an); const abuf = new Float32Array(an.fftSize);
   const fx = ac.createGain(); fx.gain.value = 0.9; fx.connect(dest);
   let mus = null, musG = null; if(m.music){ try{ const mv = await IDB.get(s.id + ':mmusic'); if(mv && mv.blob){ const buf = await ac.decodeAudioData(await mv.blob.arrayBuffer()); mus = ac.createBufferSource(); mus.buffer = buf; mus.loop = true; musG = ac.createGain(); musG.gain.value = +m.mvol; mus.connect(musG).connect(dest); } }catch(e){} }
@@ -1985,7 +1992,7 @@ async function realtimeRender(s, m, clips, plan, W, H, ui){ const mime = pickMim
   } finally { rec.stop(); await done; try{ if(mus) mus.stop(); }catch(e){} ac.close(); }
   if(MREC.stop) return null;
   return {blob: new Blob(chunks, {type: mime.split(';')[0]}), ext: /mp4/.test(mime) ? 'mp4' : 'webm'}; }
-async function mRender(btn){ const s = S(); if(!s || MREC) return; const m = mst(s); if(!m.clips.length) return toast('Ajoute d\'abord tes clips.', true);
+async function mRender(btn){ const s = S(); if(!s || MREC) return; FAILR = ''; CAERR = ''; try{ if(RTAC) RTAC.close(); }catch(e){} try{ RTAC = new (window.AudioContext || window.webkitAudioContext)(); RTAC.resume(); }catch(e){ RTAC = null; } const m = mst(s); if(!m.clips.length) return toast('Ajoute d\'abord tes clips.', true);
   const clips = []; for(const c of m.clips){ const v = await IDB.get(c.k).catch(() => null); if(v && v.blob) clips.push({c, blob:v.blob}); }
   if(!clips.length) return toast('Tes clips ne sont plus sur cet appareil : ajoute-les à nouveau.', true);
   const hi = m.q === '1080', yt = YT(s); const W = yt ? (hi ? 1920 : 1280) : (hi ? 1080 : 720), H = yt ? (hi ? 1080 : 720) : (hi ? 1920 : 1280);
@@ -2008,7 +2015,7 @@ async function mRender(btn){ const s = S(); if(!s || MREC) return; const m = mst
   if(stopped || !out) return stopped ? toast('Montage arrêté.') : null;
   try{ await IDB.put(s.id + ':mfinal', {blob: out.blob, name:(s.title || 'video'), ext: out.ext}); }catch(e){}
   showFinal(out.blob, out.ext); try{ confetti(); }catch(e){}
-  const sec = (performance.now() - t0) / 1000; toast('Ta vidéo est prête ✓ ' + fmtS(plan.total) + ' montées en ' + fmtS(Math.max(1, sec)) + (mode === 'rapide' ? '' : ' (temps réel)') + '.' + bilan); }
+  const sec = (performance.now() - t0) / 1000; toast('Ta vidéo est prête ✓ ' + fmtS(plan.total) + ' montées en ' + fmtS(Math.max(1, sec)) + (mode === 'rapide' ? '' : ' (temps réel' + (FAILR ? ' — ' + FAILR : '') + ')') + '.' + bilan); m.diag = {at: Date.now(), mode, why: FAILR, ca: CAERR, sub: subSrc, n: clips.length}; save(); }
 
 /* ---------- événements ---------- */
 document.addEventListener('click', async e => { const b = e.target.closest('button, [data-madd], [data-mmusic], [data-mwmimg]'); if(!b) return; const s = S(); if(!s) return; const d = b.dataset;
