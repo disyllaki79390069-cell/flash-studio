@@ -849,7 +849,7 @@ const PROV = {
     steps:['Ouvre <b>platform.claude.com</b> et connecte-toi (ou crée ton compte, c\'est gratuit).','Dans <b>Billing</b>, ajoute un peu de crédit. L\'abonnement Claude Pro ne marche pas ici : l\'API se paie à part, à l\'usage.','Va dans <b>Settings → API keys</b>, touche <b>Create key</b> et nomme-la « Flash Studio ».','Copie la clé (elle commence par <b>sk-ant-</b>) et colle-la ci-dessous. Elle ne s\'affiche qu\'une seule fois.']},
   openai: {n:'ChatGPT Images', t:'Images', r:'Dessine les planches des personnages et l\'image de chaque plan (GPT Image). Écrit aussi les sous-titres automatiques du montage.', site:'https://platform.openai.com/api-keys', pre:'sk-',
     steps:['Ouvre <b>platform.openai.com</b> et connecte-toi avec ton compte ChatGPT.','Dans <b>Billing</b>, ajoute du crédit. L\'abonnement ChatGPT Plus ne compte pas pour l\'API.','Va dans <b>API keys</b> et touche <b>Create new secret key</b>.','Copie la clé (elle commence par <b>sk-</b>) et colle-la ci-dessous.','Si OpenAI demande de « vérifier ton organisation » pour les images, fais-le dans <b>Settings → Organization</b>.']},
-  google: {n:'Nano Banana', t:'Images', r:'Dessine les planches et les images des plans avec Nano Banana (Google).', site:'https://aistudio.google.com/apikey', pre:'',
+  google: {n:'Nano Banana', t:'Images', r:'Dessine les planches et les images des plans avec Nano Banana (Google). Écrit aussi les sous-titres automatiques du montage, gratuitement.', site:'https://aistudio.google.com/apikey', pre:'',
     steps:['Ouvre <b>aistudio.google.com</b> avec ton compte Google.','Touche <b>Get API key</b>, puis <b>Create API key</b>.','Pour Nano Banana, Google peut te demander d\'activer la facturation sur ton projet.','Copie la clé et colle-la ci-dessous.']},
   xai: {n:'Grok Imagine', t:'Vidéos et images', r:'Crée la vidéo de chaque plan à partir de son image, avec le son et la réplique.', site:'https://console.x.ai', pre:'xai-',
     steps:['Ouvre <b>console.x.ai</b> et connecte-toi avec ton compte X ou Grok.','Dans <b>Billing</b>, ajoute du crédit. L\'abonnement SuperGrok ne compte pas pour l\'API.','Va dans <b>API Keys</b> et touche <b>Create API key</b>.','Copie la clé (elle commence par <b>xai-</b>) et colle-la ci-dessous.']}
@@ -1676,7 +1676,7 @@ const MSFX = [['','Aucun'],['whoosh','Whoosh'],['impact','Boum'],['coup','Coup']
 const MSUB = [['impact','Impact','MAJUSCULES, mot clé en or'],['karaoke','Karaoké','Le mot dit s\'allume'],['pop','Pop','Jaune, gros contour noir'],['boite','Boîte','Texte sur fond noir arrondi'],['classique','Classique','Blanc avec contour, discret']];
 const MWM = [['logo','Mon logo','Ton propre filigrane en image (PNG transparent conseillé).'],['discret','Discret','Petit texte transparent dans un coin'],['badge','Badge doré','Pastille or avec ton nom'],['bande','Bande','Fine bande en haut de l\'image'],['centre','Anti-vol','Grand texte transparent au centre']];
 const MEND = [['','Pas de carton','Ton histoire se termine dans cette vidéo.'],['suivre','À suivre','« À suivre · Partie N »'],['fin','Fin','« FIN »'],['abo','Abonne-toi','« Abonne-toi pour la suite »'],['perso','Mon texte','Le texte que tu veux.']];
-function mst(s){ s.mont = s.mont || {}; const m = s.mont; if(!Array.isArray(m.clips)) m.clips = []; m.mode = m.mode || 'studio'; m.trans = m.trans || 'cut'; m.mvol = m.mvol ?? 0.25; m.duck = m.duck !== false; m.end = m.end ?? ''; m.endS = m.endS || 2; m.wm = m.wm || ''; m.wmPos = m.wmPos || 'hd'; m.sub = m.sub || ''; m.subPos = m.subPos || 'bas'; m.speed = m.speed || 1; m.q = m.q || '1080'; m.sfx = m.sfx || {}; m.subs = m.subs || {}; m.trim = m.trim || {}; m.words = m.words || {}; m.talk = m.talk || {}; if(m.v2 !== 1){ m.v2 = 1; if(!m.sub) m.sub = 'impact'; m.sfxAuto = true; } return m; }
+function mst(s){ s.mont = s.mont || {}; const m = s.mont; if(!Array.isArray(m.clips)) m.clips = []; m.mode = m.mode || 'studio'; m.trans = m.trans || 'cut'; m.mvol = m.mvol ?? 0.25; m.duck = m.duck !== false; m.end = m.end ?? ''; m.endS = m.endS || 2; m.wm = m.wm || ''; m.wmPos = m.wmPos || 'hd'; m.sub = m.sub || ''; m.subPos = m.subPos || 'bas'; m.speed = m.speed || 1; m.q = m.q || '1080'; m.sfx = m.sfx || {}; m.subs = m.subs || {}; m.trim = m.trim || {}; m.words = m.words || {}; m.talk = m.talk || {}; if(m.v2 !== 1){ m.v2 = 1; if(!m.sub) m.sub = 'impact'; m.sfxAuto = true; } if(m.v3 !== 1){ m.v3 = 1; m.talk = {}; m.words = {}; m.atrim = {}; for(const k in (m.trim || {})) delete m.trim[k]; for(const k in (m.sfx || {})) if(m.sfx[k] === '') delete m.sfx[k]; if(!m.sub) m.sub = 'impact'; m.sfxAuto = true; } if(!m.atrim) m.atrim = {}; return m; }
 const isHook = name => /(^|[^a-z])(hook|accroche)/i.test(String(name||''));
 const clipSort = L => { const hk = L.filter(c => c.hook), rest = L.filter(c => !c.hook); const by = (a,b) => (a.n ?? 1e9) - (b.n ?? 1e9); return [...hk.sort(by), ...rest.sort(by)]; };
 const clipNum = name => { const b = String(name||'').replace(/\.[a-z0-9]+$/i,''); let x = b.match(/(?:plan|clip|shot|sc[eè]ne|p)[\s_\-.]*0*(\d{1,3})(?!\d)/i) || b.match(/^0*(\d{1,3})(?!\d)/) || b.match(/[\s_\-(]0*(\d{1,3})[\s_\-)]*$/); return x ? +x[1] : null; };
@@ -1696,7 +1696,7 @@ function montHTML(s){ const m = mst(s); const el = !!FX;
   const rows = m.clips.map((c,i) => { const n = c.n || i+1; const tr = m.trim[c.k] || [];
     return `<div class="mrow glass" data-mrow="${i}"><div class="mtop"><button type="button" class="mnum ${MPICK === i ? 'pk' : ''}" data-mpick="${i}" aria-label="Déplacer ce clip">${i+1}</button><div class="mname"><b>${c.hook ? '<span class="hk">HOOK</span> ' : ''}${esc(c.name || ('Clip ' + (i+1)))}</b><em data-mdur="${esc(c.k)}">${c.d ? c.d.toFixed(1).replace('.', ',') + ' s' : '…'}${(m.talk||{})[c.k] === true ? ' · paroles' : (m.talk||{})[c.k] === false ? ' · sans paroles' : ''}</em></div><div class="marr"><button type="button" class="eo" data-mtop="${i}" aria-label="Tout en haut">⤒</button><button type="button" class="eo" data-mup="${i}" aria-label="Monter">↑</button><button type="button" class="eo" data-mdown="${i}" aria-label="Descendre">↓</button><button type="button" class="eo" data-mrm="${i}" aria-label="Retirer">✕</button></div></div>
      <div class="mopt"><label>Début <input class="in mi" type="number" step="0.1" min="0" data-mtrim="${esc(c.k)}:0" value="${tr[0] ?? ''}" placeholder="0"></label><label>Fin <input class="in mi" type="number" step="0.1" min="0" data-mtrim="${esc(c.k)}:1" value="${tr[1] ?? ''}" placeholder="fin"></label><label>Vitesse <input class="in mi" type="number" step="0.1" min="0.1" max="10" data-mspd="${esc(c.k)}" value="${(m.spd||{})[c.k] ?? ''}" placeholder="${String(m.speed).replace('.', ',')}"></label><label>Bruitage <select class="in" data-msfx="${esc(c.k)}">${[['auto','Automatique'], ...MSFX].map(([k,t]) => `<option value="${k}" ${(m.sfx[c.k] ?? 'auto')===k?'selected':''}>${t}</option>`).join('')}</select></label><button type="button" class="eo" data-msfxplay="${esc(c.k)}" aria-label="Écouter">▶</button></div>
-     ${m.sub ? `<input class="in msubin" data-msubt="${esc(c.k)}" placeholder="Sous-titre de ce plan (vide = pas de sous-titre)" value="${esc(m.subs[c.k] ?? (m.words[c.k] ? joinW(m.words[c.k]) : null) ?? dlg[n] ?? '')}">` : ''}</div>`; }).join('');
+     ${m.sub ? `<input class="in msubin" data-msubt="${esc(c.k)}" placeholder="Sous-titre de ce plan (vide = pas de sous-titre)" value="${esc(m.subs[c.k] ?? ((m.words[c.k] || []).length ? joinW(m.words[c.k]) : null) ?? dlg[n] ?? '')}">` : ''}</div>`; }).join('');
   return head
    + blk('Tes clips', 'Les vidéos créées dans le studio se placent toutes seules, dans l\'ordre des plans. Pour tes autres clips : nomme-les plan1, plan2, plan3… et ils se rangent tout seuls. Sinon, range-les avec les flèches.',
      `<div class="mdrop" data-madd="1"><b>Dépose tous tes clips ici</b><span>ou touche pour les choisir · MP4 ou MOV</span></div>
@@ -1740,7 +1740,7 @@ async function speechSpan(blob, keepNo){ const oc = new OfflineAudioContext(1, 1
   const thr = Math.max(Math.min(floor * 3, peak * 0.5), peak * 0.18, 0.012); const dur = n / sr;
   let first = -1, last = -1, voiced = 0; for(let f = 0; f < F; f++){ if(rms[f] > thr){ voiced++; if(first < 0) first = f; last = f; } }
   if(voiced * 0.02 < 0.35 || peak < 0.02){ const a = Math.min(0.3, dur * 0.1); return {a: +a.toFixed(2), b: +Math.min(dur, a + keepNo).toFixed(2), talk:false, dur}; }
-  const a = Math.max(0, first * 0.02 - 0.12), b = Math.min(dur, (last + 1) * 0.02 + 0.25);
+  const a = Math.max(0, first * 0.02 - 0.2), b = Math.min(dur, (last + 1) * 0.02 + 0.6);
   return {a: +a.toFixed(2), b: +b.toFixed(2), talk:true, dur}; }
 async function autoTrim(btn){ const s = S(); if(!s) return; const m = mst(s); if(!m.clips.length) return toast('Ajoute d\'abord tes clips.', true);
   btn.disabled = true; const old = btn.innerHTML; let done = 0, talk = 0, saved = 0;
@@ -1813,7 +1813,7 @@ function showFinal(blob, ext){ const box = document.getElementById('mout'); if(!
 
 /* ---------- vitesse, durée finale, filigrane logo ---------- */
 const clipSp = (m, c) => { const v = parseFloat(String((m.spd || {})[c.k] ?? '').replace(',', '.')); const g = parseFloat(String(m.speed).replace(',', '.')) || 1; return Math.min(10, Math.max(0.1, isFinite(v) && v > 0 ? v : g)); };
-function fitPlan(s, m, clips, durs){ const MAXV = 1.15, MAXN = 2.2; const sp0 = clips.map(x => clipSp(m, x.c)); const talk = clips.map(x => (m.talk || {})[x.c.k] !== false);
+function fitPlan(s, m, clips, durs){ const MAXV = 1, MAXN = 2.2; const talk = clips.map(x => (m.talk || {})[x.c.k] !== false); const sp0 = clips.map((x,i) => { const v = parseFloat(String((m.spd || {})[x.c.k] ?? '').replace(',', '.')); return talk[i] ? (isFinite(v) && v > 0 ? Math.min(10, Math.max(0.1, v)) : 1) : clipSp(m, x.c); });
   const adj = durs.map(d => ({a:d.a, b:d.b})); const L = durs.map((d,i) => (d.b - d.a) / sp0[i]); const endS = m.end ? +m.endS : 0; const sum = A => A.reduce((a,b) => a + b, 0);
   const raw = sum(L) + endS; const T = Math.max(5, parseFloat(String(m.fitS || s.dsec || 90).replace(',', '.')) || 90); const ext = L.map(() => 1); let cut = 0, over = 0;
   if(m.fit !== false && raw > T + 0.2){ over = raw - T;
@@ -1827,7 +1827,7 @@ async function fitInfo(s){ const el = app.querySelector('[data-mfitinfo]'); if(!
   const durs = []; for(const x of clips){ const d = await vidDur(x.blob); const tr = m.trim[x.c.k] || []; const a = Math.max(0, +tr[0] || 0), b = (tr[1] !== '' && tr[1] != null && +tr[1] > a) ? Math.min(+tr[1], d || +tr[1]) : (d || 6); durs.push({a, b}); }
   const f = fitPlan(s, m, clips, durs);
   const x2 = v => v.toFixed(2).replace('.', ',');
-  el.innerHTML = m.fit === false ? `Durée de ta vidéo : <b>${fmtS(f.raw)}</b>.` : f.raw <= f.T + 0.2 ? `Tes clips font <b>${fmtS(f.raw)}</b>, sous ta durée de ${fmtS(f.T)} : rien à ajuster.` : `Tes clips font <b>${fmtS(f.raw)}</b> → le studio les ramène à <b>${fmtS(f.total)}</b> : ${[f.cut > 0.5 ? 'plans sans paroles raccourcis' : '', f.nx > 1.001 ? 'plans sans paroles accélérés (× ' + x2(f.nx) + ')' : '', f.vx > 1.001 ? 'voix à peine accélérées (× ' + x2(f.vx) + ')' : ''].filter(Boolean).join(', ') || 'ajustement léger'}.${f.over > 0.3 ? ` <span style="color:#ffb4a8">Pour garder des voix naturelles, il reste ${fmtS(f.over)} de trop : retire environ ${Math.ceil(f.over / 5)} plan(s), ou augmente ta durée.</span>` : ''}${!f.talkKnown ? ' <em>Le studio écoutera tes clips au montage pour trouver ceux qui ont des paroles.</em>' : ''}`; }
+  el.innerHTML = m.fit === false ? `Durée de ta vidéo : <b>${fmtS(f.raw)}</b>.` : f.raw <= f.T + 0.2 ? `Tes clips font <b>${fmtS(f.raw)}</b>, sous ta durée de ${fmtS(f.T)} : rien à ajuster.` : `Tes clips font <b>${fmtS(f.raw)}</b> → le studio les ramène à <b>${fmtS(f.total)}</b> : ${[f.cut > 0.5 ? 'plans sans paroles raccourcis' : '', f.nx > 1.001 ? 'plans sans paroles accélérés (× ' + x2(f.nx) + ')' : '', f.vx > 1.001 ? 'voix accélérées (× ' + x2(f.vx) + ')' : ''].filter(Boolean).join(', ') || 'ajustement léger'}.${f.over > 0.3 ? ` <span style="color:#ffb4a8">Les paroles restent à vitesse normale : il reste ${fmtS(f.over)} de trop : retire environ ${Math.ceil(f.over / 5)} plan(s), ou augmente ta durée.</span>` : ''}${!f.talkKnown ? ' <em>Le studio écoutera tes clips au montage pour trouver ceux qui ont des paroles.</em>' : ''}`; }
 
 function wavB64(ab, from, to){ const sr = 16000; const a = Math.max(0, from || 0), b = Math.min(ab.duration, to || ab.duration); const n = Math.max(1, Math.floor((b - a) * sr)); const ch0 = ab.getChannelData(0), ch1 = ab.numberOfChannels > 1 ? ab.getChannelData(1) : ch0; const r = ab.sampleRate / sr;
   const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf); const W = (o, t) => { for(let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
@@ -1835,20 +1835,38 @@ function wavB64(ab, from, to){ const sr = 16000; const a = Math.max(0, from || 0
   for(let i = 0; i < n; i++){ const j = Math.floor((a * sr + i) * r); const x = Math.max(-1, Math.min(1, ((ch0[j] || 0) + (ch1[j] || 0)) / 2)); v.setInt16(44 + i*2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
   const u = new Uint8Array(buf); let s2 = ''; for(let i = 0; i < u.length; i += 32768) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return 'data:audio/wav;base64,' + btoa(s2); }
 const joinW = w => (w || []).map(x => x.w).join(' ');
-async function transcribeClips(s, m, clips, ui){ if(!KEYS.openai && !KEYS.essai) return 0; const dctx = new OfflineAudioContext(1, 1, 44100); let n = 0; try{ await libsReady(); }catch(e){}
-  for(let i = 0; i < clips.length; i++){ const k = clips[i].c.k; if(m.words[k] || (m.subs[k] != null && String(m.subs[k]).trim()) || m.talk[k] === false) continue;
-    if(ui) ui('Sous-titres : j\'écoute le clip ' + (i+1) + ' sur ' + clips.length + '…', 0.01);
-    try{ if(KEYS.essai && !KEYS.openai){ const fake = ['Tu', 'ne', 'sortiras', 'pas', 'de', 'cette', 'maison']; m.words[k] = fake.map((w, j) => ({w, s: 0.3 + j * 0.45, e: 0.7 + j * 0.45})); n++; continue; }
-      const ab = await clipAudio(clips[i].blob, dctx); if(!ab) continue;
-      const d = await relay({prov: 'openai', path: '/v1/audio/transcriptions', body: {file: wavB64(ab), model: 'whisper-1', response_format: 'verbose_json', language: 'fr', granularities: ['word']}});
-      const ws = (d && d.words) || []; m.words[k] = ws.map(x => ({w: String(x.word || '').trim(), s: +x.start, e: +x.end})).filter(x => x.w); if(!ws.length) m.talk[k] = m.talk[k] ?? false; n++; save();
-    }catch(e){ toast('Sous-titres : ' + e.message, true); break; } }
-  return n; }
+function spreadWords(text, a, b){ const ws = String(text || '').split(/\s+/).filter(Boolean); if(!ws.length) return []; const tot = ws.reduce((x,w) => x + w.length + 2, 0); const L = Math.max(0.5, b - a); let t = a; return ws.map(w => { const d = L * (w.length + 2) / tot; const o = {w, s: t, e: t + d}; t += d; return o; }); }
+let GMODEL = null;
+async function gemText(){ if(GMODEL) return GMODEL; try{ const d = await relay({prov: 'google', path: '/v1beta/models', method: 'GET'}); const ok = (d.models || []).filter(x => /^models\/gemini-[\d.]+-flash(-lite)?$/.test(x.name) && (x.supportedGenerationMethods || []).includes('generateContent')).map(x => x.name.slice(7));
+    ok.sort((x,y) => { const v = z => parseFloat(z.split('-')[1]) - (z.endsWith('lite') ? 0.01 : 0); return v(y) - v(x); }); GMODEL = ok[0] || 'gemini-2.5-flash'; }catch(e){ GMODEL = 'gemini-2.5-flash'; } return GMODEL; }
+async function transcribeClips(s, m, clips, ui){ const todo = []; for(let i = 0; i < clips.length; i++){ const k = clips[i].c.k; if(m.words[k] || (m.subs[k] != null && String(m.subs[k]).trim()) || m.talk[k] === false) continue; todo.push(i); }
+  if(!todo.length) return 'ok'; if(KEYS.essai && !KEYS.openai && !KEYS.google){ for(const i of todo){ const tr = m.trim[clips[i].c.k] || [0, 3]; m.words[clips[i].c.k] = spreadWords('Tu ne sortiras pas de cette maison', +tr[0] + 0.15, +tr[1] - 0.5); } return 'essai'; }
+  const dctx = new OfflineAudioContext(1, 1, 44100); try{ await libsReady(); }catch(e){}
+  const span = i => { const tr = m.trim[clips[i].c.k] || []; return [Math.max(0, +tr[0] || 0), +tr[1] > 0 ? +tr[1] : 0]; };
+  if(KEYS.openai){ let ok = true; for(let q = 0; q < todo.length; q++){ const i = todo[q], k = clips[i].c.k; if(ui) ui('Sous-titres : j\'écoute le clip ' + (i+1) + ' sur ' + clips.length + '…', 0.01);
+      try{ const ab = await clipAudio(clips[i].blob, dctx); if(!ab) continue; const d = await relay({prov: 'openai', path: '/v1/audio/transcriptions', body: {file: wavB64(ab), model: 'whisper-1', response_format: 'verbose_json', language: 'fr', granularities: ['word']}});
+        const ws = (d && d.words) || []; m.words[k] = ws.map(x => ({w: String(x.word || '').trim(), s: +x.start, e: +x.end})).filter(x => x.w); save();
+      }catch(e){ ok = false; if(!KEYS.google) toast('Sous-titres OpenAI : ' + e.message + ' Les sous-titres viendront du script.', true); break; } }
+    if(ok) return 'openai'; }
+  if(KEYS.google){ try{ if(ui) ui('Sous-titres : j\'écoute tes clips avec Google…', 0.02); const parts = [], bounds = []; let T = 0; const SR = 16000;
+      for(const i of todo){ const ab = await clipAudio(clips[i].blob, dctx); if(!ab) continue; const [a, b0] = span(i); const b = b0 > a ? Math.min(b0, ab.duration) : ab.duration; parts.push({ab, a, b}); bounds.push({i, from: T, to: T + (b - a)}); T += (b - a) + 1.2; }
+      if(!parts.length) return 'none'; const N = Math.ceil(T * SR), mix = new Float32Array(N); let off = 0;
+      for(const p of parts){ const c0 = p.ab.getChannelData(0), c1 = p.ab.numberOfChannels > 1 ? p.ab.getChannelData(1) : c0, r = p.ab.sampleRate / SR, len = Math.floor((p.b - p.a) * SR); for(let j = 0; j < len && off + j < N; j++){ const q = Math.floor((p.a * SR + j) * r); mix[off + j] = ((c0[q] || 0) + (c1[q] || 0)) / 2; } off += len + Math.round(1.2 * SR); }
+      const ob = new AudioBuffer({length: N, numberOfChannels: 1, sampleRate: SR}); ob.copyToChannel(mix, 0); const b64 = wavB64(ob).split(',')[1];
+      const list = bounds.map((x, n) => `Segment ${n+1} : de ${x.from.toFixed(1)} s à ${x.to.toFixed(1)} s`).join('\n'); const model = await gemText();
+      const d = await relay({prov: 'google', path: '/v1beta/models/' + model + ':generateContent', body: {contents: [{parts: [{inline_data: {mime_type: 'audio/wav', data: b64}}, {text: 'Transcris mot pour mot, en français, ce qui est dit dans chaque segment de cet audio. Les segments sont séparés par un silence.\n' + list + '\nRéponds uniquement en JSON : {"segments":[{"n":1,"texte":"..."}]}. Mets un texte vide pour un segment sans paroles. N\'invente rien, ne traduis pas.'}]}], generationConfig: {responseMimeType: 'application/json', temperature: 0}}});
+      const txt = (((d.candidates || [])[0] || {}).content || {parts: []}).parts.map(x => x.text || '').join(''); const js = JSON.parse(txt.replace(/^```json|```$/g, '').trim()); const seg = js.segments || js;
+      for(const g of seg){ const bd = bounds[(+g.n || 0) - 1]; if(!bd) continue; const k = clips[bd.i].c.k; const [a, b0] = span(bd.i); const t = String(g.texte || g.text || '').trim(); m.words[k] = t ? spreadWords(t, a + 0.15, (b0 > a ? b0 : a + (bd.to - bd.from)) - 0.45) : []; }
+      save(); return 'google'; }catch(e){ toast('Sous-titres Google : ' + e.message + ' Les sous-titres viendront du script.', true); } }
+  return 'none'; }
 function timedSub(c, W, H, m, wt, mt){ let idx = -1; for(let j = 0; j < wt.length; j++){ if(wt[j].s <= mt + 0.05) idx = j; else break; } if(idx < 0) return; const g = Math.floor(idx / 3), grp = wt.slice(g * 3, g * 3 + 3); if(mt > grp[grp.length - 1].e + 0.45) return; drawSub(c, W, H, grp.map(x => x.w), (idx - g * 3 + 0.5) / grp.length, m.sub, m.subPos); }
 const SFXRULES = [[/gifl|frapp|coup de|poing|tape|claqu|cogn|bats/i, 'coup'], [/vérité|enceinte|testament|découvr|révél|secret|c'est toi|c'était toi|mort|trahi/i, 'revel'], [/peur|tremble|silence|chut|attends|qui est là/i, 'coeur'], [/cours|vite|fuis|attention|lâche|arrête/i, 'whoosh']];
 function autoSfx(m, clips, texts){ const fx = clips.map(x => { const v = m.sfx[x.c.k]; return v === undefined || v === 'auto' ? null : v; }); if(m.sfxAuto === false) return fx.map(x => x || '');
-  let last = -9; for(let i = 0; i < clips.length; i++){ if(fx[i] !== null){ continue; } let pick = '';
-    if(i === 0) pick = 'impact'; else if(i === clips.length - 1 && clips.length > 2) pick = m.end ? 'tension' : 'revel'; else if(i - last > 1){ for(const [re, nm] of SFXRULES) if(re.test(texts[i] || '')){ pick = nm; break; } }
+  const n = clips.length; let last = -9;
+  for(let i = 0; i < n; i++){ if(fx[i] !== null){ if(fx[i]) last = i; continue; } let pick = ''; const t = texts[i] || '', talk = (m.talk || {})[clips[i].c.k] !== false;
+    if(i === 0) pick = 'impact'; else if(clips[i].c.hook) pick = i - last > 1 ? 'whoosh' : '';
+    else if(i === n - 1 && n > 2) pick = 'revel'; else if(i === n - 2 && n > 4) pick = 'tension';
+    else if(i - last >= 2){ for(const [re, nm] of SFXRULES) if(re.test(t)){ pick = nm; break; } if(!pick && !talk && i - last >= 2) pick = 'whoosh'; if(!pick && i - last >= 4) pick = (i % 8 === 4) ? 'coeur' : 'whoosh'; }
     fx[i] = pick; if(pick) last = i; }
   return fx.map(x => x || ''); }
 let WMIMG = null;
@@ -1922,7 +1940,7 @@ async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder 
   const draw = f => { const vw = f.displayWidth, vh = f.displayHeight, r = Math.max(W / vw, H / vh), dw = vw * r, dh = vh * r; c.drawImage(f, (W - dw)/2, (H - dh)/2, dw, dh); };
   const dlg = m.sub ? planDialog(s) : {};
   for(let i = 0; i < clips.length; i++){ const o = await openClip(clips[i].blob); const {a} = plan.adj[i], sp = plan.sp[i], len = plan.lens[i], nOut = Math.max(1, Math.round(len * FPS));
-    const ck = clips[i].c.k, wt = m.words[ck] && (m.subs[ck] == null || m.subs[ck] === joinW(m.words[ck])) ? m.words[ck] : null; const words = m.sub && !wt ? wrapWords(m.subs[ck] ?? dlg[clips[i].c.n || i+1] ?? '') : [];
+    const ck = clips[i].c.k, wt = (m.words[ck] || []).length && (m.subs[ck] == null || m.subs[ck] === joinW(m.words[ck])) ? m.words[ck] : null; const words = m.sub && !wt ? wrapWords(m.subs[ck] ?? dlg[clips[i].c.n || i+1] ?? '') : [];
     let cur = null, nxt = await o.next();
     try{ for(let k = 0; k < nOut; k++){ const target = a + (k / FPS) * sp;
         while(nxt && (nxt.timestamp / 1e6 - o.t0) <= target + 1e-4){ if(cur) cur.close(); cur = nxt; nxt = await o.next(); }
@@ -1949,7 +1967,7 @@ async function realtimeRender(s, m, clips, plan, W, H, ui){ const mime = pickMim
       await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('clip illisible : ' + (clip.name || i+1))); });
       v.currentTime = a; await new Promise(r => { if(Math.abs(v.currentTime - a) < 0.05) return r(); v.onseeked = r; setTimeout(r, 1500); });
       const srcN = ac.createMediaElementSource(v); srcN.connect(voice); try{ v.playbackRate = sp; }catch(e){ v.playbackRate = Math.min(4, sp); }
-      const wt = m.words[clip.k] && (m.subs[clip.k] == null || m.subs[clip.k] === joinW(m.words[clip.k])) ? m.words[clip.k] : null; const words = m.sub && !wt ? wrapWords(m.subs[clip.k] ?? dlg[clip.n || i+1] ?? '') : [];
+      const wt = (m.words[clip.k] || []).length && (m.subs[clip.k] == null || m.subs[clip.k] === joinW(m.words[clip.k])) ? m.words[clip.k] : null; const words = m.sub && !wt ? wrapWords(m.subs[clip.k] ?? dlg[clip.n || i+1] ?? '') : [];
       const nm = (plan.fx || [])[i]; if(nm){ sfxBuf(nm).then(bf => { const x = ac.createBufferSource(); x.buffer = bf; x.connect(fx); x.start(); }).catch(()=>{}); }
       await v.play();
       await new Promise(res => { const tick = () => { if(MREC.stop){ v.pause(); return res(); } const tt = (v.currentTime - a) / sp; if(tt >= len - 0.02 || v.ended){ v.pause(); return res(); }
@@ -1975,17 +1993,19 @@ async function mRender(btn){ const s = S(); if(!s || MREC) return; const m = mst
   try{ await document.fonts.load('900 40px Montserrat'); await document.fonts.load('700 40px Poppins'); }catch(e){}
   if(m.wm === 'logo') await wmLoad(s);
   const durs = []; let di = 0; for(const x of clips){ ui('Lecture des clips… ' + (++di) + ' sur ' + clips.length, 0); const d = await vidDur(x.blob); const tr = m.trim[x.c.k] || []; const a = Math.max(0, +tr[0] || 0), b = (tr[1] !== '' && tr[1] != null && +tr[1] > a) ? Math.min(+tr[1], d || +tr[1]) : (d || 6); durs.push({a, b}); }
-  if(m.fit !== false || m.sfxAuto !== false){ let ai = 0; for(const x of clips){ ai++; if(m.talk[x.c.k] !== undefined) continue; ui('J\'écoute les paroles… clip ' + ai + ' sur ' + clips.length, 0); try{ const r = await speechSpan(x.blob, +m.nsKeep || 3); if(r){ m.talk[x.c.k] = r.talk; if(!m.trim[x.c.k]){ m.trim[x.c.k] = [String(r.a), String(r.b)]; const di = clips.indexOf(x); durs[di] = {a: r.a, b: r.b}; } } }catch(e){} } save(); }
-  if(m.sub) await transcribeClips(s, m, clips, ui);
-  const dlg0 = m.sub ? planDialog(s) : {}; const texts = clips.map((x,i) => m.subs[x.c.k] ?? joinW(m.words[x.c.k]) ?? dlg0[x.c.n || i+1] ?? '');
-  const plan = fitPlan(s, m, clips, durs); plan.fx = autoSfx(m, clips, texts); MREC = {stop:false}; const t0 = performance.now(); let out = null, mode = 'rapide';
+  if(m.fit !== false || m.sfxAuto !== false){ let ai = 0; for(const x of clips){ ai++; if(m.talk[x.c.k] !== undefined) continue; ui('J\'écoute les paroles… clip ' + ai + ' sur ' + clips.length, 0); try{ const r = await speechSpan(x.blob, +m.nsKeep || 3); if(r){ m.talk[x.c.k] = r.talk; if(!m.trim[x.c.k] || m.atrim[x.c.k]){ m.trim[x.c.k] = [String(r.a), String(r.b)]; m.atrim[x.c.k] = 1; const di = clips.indexOf(x); durs[di] = {a: r.a, b: r.b}; } } }catch(e){} } save(); }
+  const subSrc = m.sub ? await transcribeClips(s, m, clips, ui) : 'off';
+  const dlg0 = m.sub ? planDialog(s) : {}; const texts = clips.map((x,i) => m.subs[x.c.k] ?? (m.words[x.c.k] && m.words[x.c.k].length ? joinW(m.words[x.c.k]) : null) ?? dlg0[x.c.n || i+1] ?? '');
+  const plan = fitPlan(s, m, clips, durs); plan.fx = autoSfx(m, clips, texts); MREC = {stop:false};
+  const nSub = clips.filter((x,i) => (texts[i] || '').trim()).length, nFx = plan.fx.filter(Boolean).length;
+  const bilan = ' Sous-titres : ' + (m.sub ? nSub + ' plan(s)' + (subSrc === 'openai' ? ' (écoute OpenAI)' : subSrc === 'google' ? ' (écoute Google)' : nSub ? ' (script)' : ' — ajoute ta clé Google ou OpenAI dans « Mes comptes » pour les écrire en écoutant tes clips') : 'désactivés') + '. Bruitages : ' + nFx + '.'; const t0 = performance.now(); let out = null, mode = 'rapide';
   try{ out = await fastRender(s, m, clips, plan, W, H, ui); }catch(e){ if(e.message !== 'stop') console.warn('rapide', e); out = null; }
   if(!out && !MREC.stop){ mode = 'temps réel'; try{ out = await realtimeRender(s, m, clips, plan, W, H, ui); }catch(e){ toast('Montage interrompu : ' + e.message, true); out = null; } }
   const stopped = MREC.stop; MREC = null; stage.hidden = true; stop.hidden = true; btn.disabled = false; prog.hidden = true;
   if(stopped || !out) return stopped ? toast('Montage arrêté.') : null;
   try{ await IDB.put(s.id + ':mfinal', {blob: out.blob, name:(s.title || 'video'), ext: out.ext}); }catch(e){}
   showFinal(out.blob, out.ext); try{ confetti(); }catch(e){}
-  const sec = (performance.now() - t0) / 1000; toast('Ta vidéo est prête ✓ ' + fmtS(plan.total) + ' montées en ' + fmtS(Math.max(1, sec)) + (mode === 'rapide' ? '' : ' (temps réel)') + '.'); }
+  const sec = (performance.now() - t0) / 1000; toast('Ta vidéo est prête ✓ ' + fmtS(plan.total) + ' montées en ' + fmtS(Math.max(1, sec)) + (mode === 'rapide' ? '' : ' (temps réel)') + '.' + bilan); }
 
 /* ---------- événements ---------- */
 document.addEventListener('click', async e => { const b = e.target.closest('button, [data-madd], [data-mmusic], [data-mwmimg]'); if(!b) return; const s = S(); if(!s) return; const d = b.dataset;
