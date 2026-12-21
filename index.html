@@ -1906,7 +1906,7 @@ async function openClip(blob){ let file = MP4Box.createFile(); const info = awai
   const next = async () => { for(;;){ if(err) throw err; if(frames.length) return frames.shift(); if(done) return null; feed(); await new Promise(r => setTimeout(r, 0)); } };
   const close = () => { frames.forEach(f => f.close()); frames.length = 0; try{ dec.close(); }catch(e){} };
   return {next, close, t0}; }
-let DCTX0 = null, FAILR = '', CAERR = '', RTAC = null, AINFO = ''; const DCTX = () => { if(!DCTX0) DCTX0 = new OfflineAudioContext(2, 1, 48000); return DCTX0; };
+let DCTX0 = null, FAILR = '', CAERR = '', RTAC = null, AINFO = '', AINFO2 = ''; const DCTX = () => { if(!DCTX0) DCTX0 = new OfflineAudioContext(2, 1, 48000); return DCTX0; };
 async function clipAudio(blob, dctx){ const dec1 = async ctx => { const buf = await blob.arrayBuffer(); return await Promise.race([ctx.decodeAudioData(buf), new Promise((_, rej) => setTimeout(() => rej(new Error('lent')), 20000))]); };
   try{ return await dec1(DCTX()); }catch(e){ CAERR = 'A:' + (e && (e.name || e.message) || e); }
   try{ DCTX0 = null; return await dec1(DCTX()); }catch(e){ CAERR += ' B:' + (e && (e.name || e.message) || e); }
@@ -1941,14 +1941,20 @@ async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder 
   let mix = await mixAudio(s, m, clips, plan, SR, ui);
   if(mix && mix.heard){ let pk = 0; const d0 = mix.getChannelData(0); for(let q = 0; q < d0.length; q += 64){ const v = Math.abs(d0[q]); if(v > pk) pk = v; } if(pk < 0.002){ mix.heard = 0; CAERR = 'mix muet'; } }
   if(!mix.heard && clips.length){ mix = null; FAILR = 'son illisible (' + (CAERR || '?') + ')'; return null; }
-  const muxer = new Mp4Muxer.Muxer({target: new Mp4Muxer.ArrayBufferTarget(), video: {codec: vmux, width: W, height: H}, audio: {codec: amux, numberOfChannels: 2, sampleRate: SR}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'});
+  let muxer = null; const AQ = [];
   let err = null; const venc = new VideoEncoder({output: (ch, md) => muxer.addVideoChunk(ch, md), error: e => { err = e; }}); venc.configure(vcfg);
-  let aN = 0, aB = 0, aDesc = false; const ASC = new Uint8Array([0x11, 0x90]);
-  const aenc = new AudioEncoder({output: (ch, md) => { if(aN === 0){ const dc = (md && md.decoderConfig) || {}; let desc = dc.description; aDesc = !!(desc && desc.byteLength); if(amux === 'aac' && !aDesc) desc = ASC; md = {decoderConfig: {codec: dc.codec || acfg.codec, sampleRate: dc.sampleRate || SR, numberOfChannels: dc.numberOfChannels || 2, ...(desc ? {description: desc} : {})}}; }
-    aN++; aB += ch.byteLength; muxer.addAudioChunk(ch, md); }, error: e => { err = e; }}); aenc.configure(acfg);
+  let aN = 0, aB = 0, aDesc = false, aAsc = null, aSig = ''; const ASC = new Uint8Array([0x11, 0x90]);
+  let aAdts = false; const aenc = new AudioEncoder({output: (ch, md) => { let data = new Uint8Array(ch.byteLength); ch.copyTo(data);
+    if(amux === 'aac' && data.length > 7 && data[0] === 0xFF && (data[1] & 0xF0) === 0xF0){ const hl = (data[1] & 1) ? 7 : 9; if(aN === 0){ const prof = ((data[2] >> 6) & 3) + 1, fi = (data[2] >> 2) & 15, chn = ((data[2] & 1) << 2) | (data[3] >> 6); aAdts = true; aAsc = new Uint8Array([(prof << 3) | (fi >> 1), ((fi & 1) << 7) | (chn << 3)]); } data = data.subarray(hl); }
+    const chunk = new EncodedAudioChunk({type: 'key', timestamp: ch.timestamp, duration: ch.duration, data});
+    if(aN === 0){ const dc = (md && md.decoderConfig) || {}; let desc = aAdts ? aAsc : dc.description; aDesc = !!(dc.description && dc.description.byteLength); if(amux === 'aac' && !(desc && desc.byteLength)) desc = ASC; md = {decoderConfig: {codec: dc.codec || acfg.codec, sampleRate: dc.sampleRate || SR, numberOfChannels: dc.numberOfChannels || 2, description: desc}}; aSig = Array.from(data.subarray(0, 2)).map(x => x.toString(16).padStart(2, '0')).join(''); }
+    aN++; aB += data.length; AQ.push([chunk, aN === 1 ? md : undefined]); }, error: e => { err = e; }}); aenc.configure(acfg);
   let A0 = mix.getChannelData(0), A1 = mix.getChannelData(1); const AL = Math.min(mix.length, Math.ceil(plan.total * SR));
   for(let i = 0; i < AL; i += 4096){ const nn = Math.min(4096, AL - i); const d = new Float32Array(nn * 2); d.set(A0.subarray(i, i + nn), 0); d.set(A1.subarray(i, i + nn), nn); const ad = new AudioData({format: 'f32-planar', sampleRate: SR, numberOfFrames: nn, numberOfChannels: 2, timestamp: Math.round(i / SR * 1e6), data: d}); aenc.encode(ad); ad.close(); if(aenc.encodeQueueSize > 30) await new Promise(r => setTimeout(r, 0)); }
-  A0 = A1 = null; mix = null; await aenc.flush(); AINFO = amux + ' ' + Math.round(aB / 1024) + ' Ko' + (aDesc ? '' : ' (cfg ajoutée)'); if(aB < plan.total * 2000){ FAILR = 'encodage du son vide (' + AINFO + ')'; try{ venc.close(); aenc.close(); }catch(e){} return null; }
+  A0 = A1 = null; mix = null; await aenc.flush();
+  let mSR = SR, mCH = 2; const d0c = AQ[0] && AQ[0][1] && AQ[0][1].decoderConfig; if(amux === 'aac' && d0c && d0c.description){ try{ const u = d0c.description instanceof ArrayBuffer ? new Uint8Array(d0c.description) : new Uint8Array(d0c.description.buffer || d0c.description, d0c.description.byteOffset || 0, d0c.description.byteLength); const fi = ((u[0] & 7) << 1) | (u[1] >> 7), chn = (u[1] >> 3) & 15; const RT = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350]; if(RT[fi]) mSR = RT[fi]; if(chn) mCH = chn; d0c.sampleRate = mSR; d0c.numberOfChannels = mCH; }catch(e){} } else if(d0c){ mSR = d0c.sampleRate || SR; mCH = d0c.numberOfChannels || 2; }
+  muxer = new Mp4Muxer.Muxer({target: new Mp4Muxer.ArrayBufferTarget(), video: {codec: vmux, width: W, height: H}, audio: {codec: amux, numberOfChannels: mCH, sampleRate: mSR}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'});
+  for(const [ck, md] of AQ) muxer.addAudioChunk(ck, md); AQ.length = 0; AINFO2 = vcfg.codec + ' / ' + (acfg.codec) + ' ' + mSR + ' Hz ' + mCH + 'ch'; AINFO = amux + ' ' + Math.round(aB / 1024) + ' Ko' + (aAdts ? ' adts' : '') + (aDesc ? '' : ' cfg+') + ' ' + aSig; if(aB < plan.total * 2000){ FAILR = 'encodage du son vide (' + AINFO + ')'; try{ venc.close(); aenc.close(); }catch(e){} return null; }
   const cv = document.getElementById('mcanvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); let fi = 0; const totalF = Math.round(plan.total * FPS);
   const emit = async () => { const fr = new VideoFrame(cv, {timestamp: Math.round(fi * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); venc.encode(fr, {keyFrame: fi % (FPS * 2) === 0}); fr.close(); fi++; if(err) throw err; while(venc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 1)); if(fi % 15 === 0){ ui('Montage en cours… ' + Math.round(fi / totalF * 100) + ' %', 0.1 + 0.9 * fi / totalF); await new Promise(r => setTimeout(r, 0)); } if(MREC && MREC.stop) throw new Error('stop'); };
   const draw = f => { const vw = f.displayWidth, vh = f.displayHeight, r = Math.max(W / vw, H / vh), dw = vw * r, dh = vh * r; c.drawImage(f, (W - dw)/2, (H - dh)/2, dw, dh); };
@@ -2013,13 +2019,15 @@ async function mRender(btn){ const s = S(); if(!s || MREC) return; FAILR = ''; C
   const plan = fitPlan(s, m, clips, durs); plan.fx = autoSfx(m, clips, texts); MREC = {stop:false};
   const nSub = clips.filter((x,i) => (texts[i] || '').trim()).length, nFx = plan.fx.filter(Boolean).length;
   const bilan = ' Sous-titres : ' + (m.sub ? nSub + ' plan(s)' + (subSrc === 'openai' ? ' (écoute OpenAI)' : subSrc === 'google' ? ' (écoute automatique)' : nSub ? ' (script)' : '') : 'désactivés') + '. Bruitages : ' + nFx + '.'; const t0 = performance.now(); let out = null, mode = 'rapide';
-  try{ out = await fastRender(s, m, clips, plan, W, H, ui); }catch(e){ if(e.message !== 'stop') console.warn('rapide', e); out = null; }
+  try{ out = await fastRender(s, m, clips, plan, W, H, ui); }catch(e){ if(e.message !== 'stop') console.warn('rapide', e); FAILR = 'erreur : ' + (e && e.message || e); out = null; }
+  if(out && !MREC.stop){ ui('Vérification du son de ta vidéo…', 0.99); let okA = false; try{ const ab = await Promise.race([DCTX().decodeAudioData(await out.blob.arrayBuffer()), new Promise((_, rej) => setTimeout(() => rej(new Error('lent')), 45000))]); const d0 = ab.getChannelData(0); let pk = 0; for(let q = 0; q < d0.length; q += 97){ const v = Math.abs(d0[q]); if(v > pk) pk = v; } okA = pk > 0.002; AINFO += okA ? ' ✓' : ' muet'; }catch(e){ AINFO += ' illisible'; }
+    if(!okA){ FAILR = 'son de la vidéo rapide ' + (AINFO.includes('muet') ? 'muet' : 'illisible') + ' [' + AINFO + ']'; out = null; } }
   if(!out && !MREC.stop){ mode = 'temps réel'; try{ out = await realtimeRender(s, m, clips, plan, W, H, ui); }catch(e){ toast('Montage interrompu : ' + e.message, true); out = null; } }
   const stopped = MREC.stop; MREC = null; stage.hidden = true; stop.hidden = true; btn.disabled = false; prog.hidden = true;
   if(stopped || !out) return stopped ? toast('Montage arrêté.') : null;
   try{ await IDB.put(s.id + ':mfinal', {blob: out.blob, name:(s.title || 'video'), ext: out.ext}); }catch(e){}
   showFinal(out.blob, out.ext); try{ confetti(); }catch(e){}
-  const sec = (performance.now() - t0) / 1000; toast('Ta vidéo est prête ✓ ' + fmtS(plan.total) + ' montées en ' + fmtS(Math.max(1, sec)) + (mode === 'rapide' ? '' : ' (temps réel' + (FAILR ? ' — ' + FAILR : '') + ')') + '.' + bilan + (mode === 'rapide' && AINFO ? ' Son : ' + AINFO + '.' : '')); m.diag = {at: Date.now(), mode, why: FAILR, ca: CAERR, sub: subSrc, n: clips.length}; save(); }
+  const sec = (performance.now() - t0) / 1000; toast('Ta vidéo est prête ✓ ' + fmtS(plan.total) + ' montées en ' + fmtS(Math.max(1, sec)) + (mode === 'rapide' ? '' : ' (temps réel' + (FAILR ? ' — ' + FAILR : '') + ')') + '.' + bilan + (AINFO ? ' Son : ' + AINFO + ' · ' + AINFO2 + '.' : '')); m.diag = {at: Date.now(), mode, why: FAILR, ca: CAERR, sub: subSrc, n: clips.length}; save(); }
 
 /* ---------- événements ---------- */
 document.addEventListener('click', async e => { const b = e.target.closest('button, [data-madd], [data-mmusic], [data-mwmimg]'); if(!b) return; const s = S(); if(!s) return; const d = b.dataset;
