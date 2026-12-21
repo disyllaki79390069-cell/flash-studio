@@ -1780,7 +1780,7 @@ async function sfxPlay(name){ if(!name) return toast('Choisis d\'abord un bruita
 /* ---------- rendu ---------- */
 let MREC = null;
 /* ---------- auto-diagnostic du montage (envoyé au serveur, lu par l'équipe) ---------- */
-const DIAG_V = 'd5';
+const DIAG_V = 'd6';
 async function autoDiag(s, force){ try{
   if(MREC || !accTok()) return; const key = 'flash.diag.' + DIAG_V; if(!force && localStorage.getItem(key)) return;
   const m = mst(s); const cl = []; for(const c of m.clips){ if(cl.length >= 2) break; const v = await IDB.get(c.k).catch(() => null); if(v && v.blob) cl.push({c: {...c, hook: false}, blob: v.blob}); } if(!cl.length) return;
@@ -1945,6 +1945,15 @@ async function openClip(blob){ let file = MP4Box.createFile(); const info = awai
   const next = async () => { for(;;){ if(err) throw err; if(frames.length) return frames.shift(); if(done) return null; feed(); await new Promise(r => setTimeout(r, 0)); } };
   const close = () => { frames.forEach(f => f.close()); frames.length = 0; try{ dec.close(); }catch(e){} };
   return {next, close, t0}; }
+
+const RTAB = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+function aacASC(desc, sr, ch){ let u = null; try{ u = desc ? (desc instanceof ArrayBuffer ? new Uint8Array(desc) : new Uint8Array(desc.buffer || desc, desc.byteOffset || 0, desc.byteLength)) : null; }catch(e){ u = null; }
+  const mk = () => { const fi = Math.max(0, RTAB.indexOf(sr || 48000)); return new Uint8Array([(2 << 3) | (fi >> 1), ((fi & 1) << 7) | ((ch || 2) << 3)]); };
+  if(!u || !u.length) return mk();
+  if(u[0] === 0x03 || u[0] === 0x04 || u[0] === 0x05){ let o = 0; const len = () => { let n = 0, b; do{ b = u[o++]; n = (n << 7) | (b & 0x7f); }while((b & 0x80) && o < u.length); return n; };
+    try{ while(o < u.length){ const tag = u[o++]; const n = len(); if(tag === 0x03){ const fl = u[o + 2]; o += 3; if(fl & 0x80) o += 2; if(fl & 0x40) o += 1 + u[o]; if(fl & 0x20) o += 2; continue; } if(tag === 0x04){ o += 13; continue; } if(tag === 0x05) return u.slice(o, o + n); o += n; } }catch(e){}
+    return mk(); }
+  return u; }
 let DCTX0 = null, FAILR = '', CAERR = '', RTAC = null, AINFO = '', AINFO2 = ''; const DCTX = () => { if(!DCTX0) DCTX0 = new OfflineAudioContext(2, 1, 48000); return DCTX0; };
 async function clipAudio(blob, dctx){ const dec1 = async ctx => { const buf = await blob.arrayBuffer(); return await Promise.race([ctx.decodeAudioData(buf), new Promise((_, rej) => setTimeout(() => rej(new Error('lent')), 20000))]); };
   try{ return await dec1(DCTX()); }catch(e){ CAERR = 'A:' + (e && (e.name || e.message) || e); }
@@ -1986,7 +1995,7 @@ async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder 
   let aAdts = false; const aenc = new AudioEncoder({output: (ch, md) => { let data = new Uint8Array(ch.byteLength); ch.copyTo(data);
     if(amux === 'aac' && data.length > 7 && data[0] === 0xFF && (data[1] & 0xF0) === 0xF0){ const hl = (data[1] & 1) ? 7 : 9; if(aN === 0){ const prof = ((data[2] >> 6) & 3) + 1, fi = (data[2] >> 2) & 15, chn = ((data[2] & 1) << 2) | (data[3] >> 6); aAdts = true; aAsc = new Uint8Array([(prof << 3) | (fi >> 1), ((fi & 1) << 7) | (chn << 3)]); } data = data.subarray(hl); }
     const chunk = new EncodedAudioChunk({type: 'key', timestamp: ch.timestamp, duration: ch.duration, data});
-    if(aN === 0){ const dc = (md && md.decoderConfig) || {}; let desc = aAdts ? aAsc : dc.description; aDesc = !!(dc.description && dc.description.byteLength); if(amux === 'aac' && !(desc && desc.byteLength)) desc = ASC; md = {decoderConfig: {codec: dc.codec || acfg.codec, sampleRate: dc.sampleRate || SR, numberOfChannels: dc.numberOfChannels || 2, description: desc}}; aSig = Array.from(data.subarray(0, 2)).map(x => x.toString(16).padStart(2, '0')).join(''); }
+    if(aN === 0){ const dc = (md && md.decoderConfig) || {}; let desc = aAdts ? aAsc : (amux === 'aac' ? aacASC(dc.description, dc.sampleRate || SR, dc.numberOfChannels || 2) : dc.description); aDesc = !!(dc.description && dc.description.byteLength); if(amux === 'aac' && !(desc && desc.byteLength)) desc = ASC; md = {decoderConfig: {codec: dc.codec || acfg.codec, sampleRate: dc.sampleRate || SR, numberOfChannels: dc.numberOfChannels || 2, description: desc}}; aSig = Array.from(data.subarray(0, 2)).map(x => x.toString(16).padStart(2, '0')).join(''); }
     aN++; aB += data.length; AQ.push([chunk, aN === 1 ? md : undefined]); }, error: e => { err = e; }}); aenc.configure(acfg);
   let A0 = mix.getChannelData(0), A1 = mix.getChannelData(1); const AL = Math.min(mix.length, Math.ceil(plan.total * SR));
   for(let i = 0; i < AL; i += 4096){ const nn = Math.min(4096, AL - i); const d = new Float32Array(nn * 2); d.set(A0.subarray(i, i + nn), 0); d.set(A1.subarray(i, i + nn), nn); const ad = new AudioData({format: 'f32-planar', sampleRate: SR, numberOfFrames: nn, numberOfChannels: 2, timestamp: Math.round(i / SR * 1e6), data: d}); aenc.encode(ad); ad.close(); if(aenc.encodeQueueSize > 30) await new Promise(r => setTimeout(r, 0)); }
