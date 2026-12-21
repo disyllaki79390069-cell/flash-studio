@@ -1974,7 +1974,7 @@ async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder 
   return {blob: new Blob([muxer.target.buffer], {type: 'video/mp4'}), ext: 'mp4', codec: vmux}; }
 async function realtimeRender(s, m, clips, plan, W, H, ui){ const mime = pickMime(); if(!mime || !HTMLCanvasElement.prototype.captureStream) throw new Error('Ton navigateur ne sait pas fabriquer une vidéo : utilise Chrome, Edge ou Safari à jour, ou monte dans CapCut.');
   const cv = document.getElementById('mcanvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); const hi = W * H > 1e6;
-  const ac = RTAC || new (window.AudioContext || window.webkitAudioContext)(); RTAC = null; try{ await ac.resume(); }catch(e){} const dest = ac.createMediaStreamDestination();
+  const ac = RTAC || new (window.AudioContext || window.webkitAudioContext)(); RTAC = null; try{ await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 1500))]); }catch(e){} const dest = ac.createMediaStreamDestination();
   const voice = ac.createGain(); voice.connect(dest); const an = ac.createAnalyser(); an.fftSize = 1024; voice.connect(an); const abuf = new Float32Array(an.fftSize);
   const fx = ac.createGain(); fx.gain.value = 0.9; fx.connect(dest);
   let mus = null, musG = null; if(m.music){ try{ const mv = await IDB.get(s.id + ':mmusic'); if(mv && mv.blob){ const buf = await ac.decodeAudioData(await mv.blob.arrayBuffer()); mus = ac.createBufferSource(); mus.buffer = buf; mus.loop = true; musG = ac.createGain(); musG.gain.value = +m.mvol; mus.connect(musG).connect(dest); } }catch(e){} }
@@ -2026,7 +2026,7 @@ async function mRender0(btn){ const s = S(); if(!s) return; FAILR = ''; CAERR = 
   if(out && !MREC.stop){ ui('Vérification de ta vidéo…', 0.99); const chk = await new Promise(res => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; const u = URL.createObjectURL(out.blob); let done = false; const fin = r => { if(done) return; done = true; try{ v.removeAttribute('src'); v.load(); }catch(e){} URL.revokeObjectURL(u); res(r); };
       v.onloadedmetadata = () => fin({ok: true, at: v.audioTracks ? v.audioTracks.length : -1, d: v.duration}); v.onerror = () => fin({ok: false, why: 'illisible (' + ((v.error && v.error.code) || '?') + ')'}); setTimeout(() => fin({ok: null}), 12000); v.src = u; });
     if(chk.ok === false || (chk.ok && chk.at === 0)){ AINFO += chk.ok ? ' sans piste son' : ' ' + chk.why; FAILR = 'vidéo rapide refusée par le téléphone [' + AINFO + ']'; out = null; } else AINFO += chk.ok ? ' ✓' + (chk.at > 0 ? ' (' + chk.at + ' piste son)' : '') : ' (non vérifié)'; }
-  if(!out && !MREC.stop){ mode = 'temps réel'; try{ out = await realtimeRender(s, m, clips, plan, W, H, ui); }catch(e){ toast('Montage interrompu : ' + e.message, true); out = null; } }
+  if(!out && !MREC.stop){ mode = 'temps réel'; ui('Montage en temps réel' + (FAILR ? ' (' + FAILR + ')' : '') + '…', 0); try{ out = await realtimeRender(s, m, clips, plan, W, H, ui); }catch(e){ toast('Montage interrompu : ' + e.message, true); out = null; } }
   const stopped = MREC.stop; MREC.done = true; MREC = null; stage.hidden = true; stop.hidden = true; btn.disabled = false; prog.hidden = true;
   if(stopped || !out) return stopped ? toast('Montage arrêté.') : null;
   try{ await IDB.put(s.id + ':mfinal', {blob: out.blob, name:(s.title || 'video'), ext: out.ext}); }catch(e){}
