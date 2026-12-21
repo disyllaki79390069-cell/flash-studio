@@ -1670,7 +1670,7 @@ const MSFX = [['','Aucun'],['whoosh','Whoosh'],['impact','Boum'],['coup','Coup']
 const MSUB = [['impact','Impact','MAJUSCULES, mot clé en or'],['karaoke','Karaoké','Le mot dit s\'allume'],['pop','Pop','Jaune, gros contour noir'],['boite','Boîte','Texte sur fond noir arrondi'],['classique','Classique','Blanc avec contour, discret']];
 const MWM = [['logo','Mon logo','Ton propre filigrane en image (PNG transparent conseillé).'],['discret','Discret','Petit texte transparent dans un coin'],['badge','Badge doré','Pastille or avec ton nom'],['bande','Bande','Fine bande en haut de l\'image'],['centre','Anti-vol','Grand texte transparent au centre']];
 const MEND = [['','Pas de carton','Ton histoire se termine dans cette vidéo.'],['suivre','À suivre','« À suivre · Partie N »'],['fin','Fin','« FIN »'],['abo','Abonne-toi','« Abonne-toi pour la suite »'],['perso','Mon texte','Le texte que tu veux.']];
-function mst(s){ s.mont = s.mont || {}; const m = s.mont; if(!Array.isArray(m.clips)) m.clips = []; m.mode = m.mode || 'studio'; m.trans = m.trans || 'cut'; m.mvol = m.mvol ?? 0.25; m.duck = m.duck !== false; m.end = m.end ?? ''; m.endS = m.endS || 2; m.wm = m.wm || ''; m.wmPos = m.wmPos || 'hd'; m.sub = m.sub || ''; m.subPos = m.subPos || 'bas'; m.speed = m.speed || 1; m.q = m.q || (matchMedia('(max-width:900px)').matches ? '720' : '1080'); m.sfx = m.sfx || {}; m.subs = m.subs || {}; m.trim = m.trim || {}; return m; }
+function mst(s){ s.mont = s.mont || {}; const m = s.mont; if(!Array.isArray(m.clips)) m.clips = []; m.mode = m.mode || 'studio'; m.trans = m.trans || 'cut'; m.mvol = m.mvol ?? 0.25; m.duck = m.duck !== false; m.end = m.end ?? ''; m.endS = m.endS || 2; m.wm = m.wm || ''; m.wmPos = m.wmPos || 'hd'; m.sub = m.sub || ''; m.subPos = m.subPos || 'bas'; m.speed = m.speed || 1; m.q = m.q || '1080'; m.sfx = m.sfx || {}; m.subs = m.subs || {}; m.trim = m.trim || {}; return m; }
 const clipNum = name => { const b = String(name||'').replace(/\.[a-z0-9]+$/i,''); let x = b.match(/(?:plan|clip|shot|sc[eè]ne|p)[\s_\-.]*0*(\d{1,3})(?!\d)/i) || b.match(/^0*(\d{1,3})(?!\d)/) || b.match(/[\s_\-(]0*(\d{1,3})[\s_\-)]*$/); return x ? +x[1] : null; };
 function planDialog(s){ const map = {}; let L = (s.splans && s.splans.length) ? s.splans : splitPlans((s.gout && s.gout.script) || s.sreply || '');
   L.forEach(x => { const t = String(x.p || ''); const m = t.match(/«\s*([^»]{3,240}?)\s*»/) || t.match(/[“"]([^”"]{3,240})[”"]/); if(m) map[x.n] = m[1].replace(/\s+/g,' ').trim(); }); return map; }
@@ -1710,8 +1710,8 @@ function montHTML(s){ const m = mst(s); const el = !!FX;
    + blk('Carton de fin (facultatif)', '', chs(MEND.map(([k,b,d]) => [k,b, k==='suivre' ? '« À suivre · Partie ' + ((s.part||1)+1) + ' »' : d]), m.end, 'mend')
      + (m.end === 'perso' ? `<div class="fields" style="margin-top:12px"><label class="fl"><span>Ton texte de fin</span><input class="in" data-mset="endTxt" value="${esc(m.endTxt || '')}" placeholder="Ex. La suite ce soir à 20 h"></label></div>` : '')
      + (m.end ? `<div class="fields" style="max-width:320px;margin-top:12px"><label class="fl"><span>Durée du carton</span><select class="in" data-mset="endS">${[2,3,4].map(v => `<option value="${v}" ${+m.endS===v?'selected':''}>${v} secondes</option>`).join('')}</select></label></div>` : ''))
-   + blk('Monter la vidéo', 'Le montage se fait en temps réel : il dure le temps de la vidéo. Garde cet onglet ouvert et l\'écran allumé jusqu\'à la fin.',
-     chs([['720','720p','Plus rapide, idéal sur téléphone.'],['1080','1080p','Qualité maximale, mieux sur ordinateur.']], m.q, 'mq')
+   + blk('Monter la vidéo', 'Le studio fabrique ta vidéo directement sur ton téléphone ou ton ordinateur, plus vite que sa durée. Garde cet onglet ouvert et l\'écran allumé jusqu\'à la fin.',
+     chs([['1080','1080p · recommandé','La meilleure qualité pour TikTok et les réseaux sociaux : la qualité maximale de Flash Studio.'],['720','720p','Plus rapide et plus léger.']], m.q, 'mq') + tip('Tu as monté en 720p ? Ouvre ta vidéo dans CapCut et exporte-la en 1080p : elle repart en haute qualité sur TikTok.')
      + `<div class="cta" style="margin-top:14px"><button type="button" class="btn gd" data-mrender="1" ${m.clips.length?'':'disabled'}>Monter ma vidéo ${ARROW}</button><button type="button" class="btn gl" data-mstop="1" hidden>Arrêter</button></div>
       <div class="mprog" hidden><div class="mbar"><span></span></div><em></em></div><div class="mstage" hidden><canvas id="mcanvas"></canvas></div><div class="mout" id="mout"></div>`)
    + (el ? `<details class="glass blk mrules"><summary>Les règles de montage de ma méthode</summary>${FX.montage(s)}</details>` : lockF('Les règles de montage de ma méthode'))
@@ -1740,7 +1740,7 @@ async function autoTrim(btn){ const s = S(); if(!s) return; const m = mst(s); if
     done++; }
   m.autoT = true; save(); render(); toast(saved > 0.05 ? 'Silences coupés ✓ ' + saved.toFixed(1).replace('.', ',') + ' s gagnées sur ' + done + ' clips (' + talk + ' avec paroles).' : 'Aucun silence à couper : tes clips sont déjà serrés.'); }
 const VDUR = new Map();
-function vidDur(blob){ if(VDUR.has(blob)) return Promise.resolve(VDUR.get(blob)); return new Promise(res => { const v = document.createElement('video'); v.preload = 'metadata'; const u = URL.createObjectURL(blob); v.onloadedmetadata = () => { const d = isFinite(v.duration) ? v.duration : 0; VDUR.set(blob, d); URL.revokeObjectURL(u); res(d); }; v.onerror = () => { URL.revokeObjectURL(u); res(0); }; v.src = u; }); }
+function vidDur(blob){ if(VDUR.has(blob)) return Promise.resolve(VDUR.get(blob)); return new Promise(res => { const v = document.createElement('video'); v.preload = 'metadata'; const u = URL.createObjectURL(blob); v.onloadedmetadata = () => { const d = isFinite(v.duration) ? v.duration : 0; VDUR.set(blob, d); URL.revokeObjectURL(u); res(d); }; v.onerror = () => { URL.revokeObjectURL(u); res(0); }; setTimeout(() => { try{ URL.revokeObjectURL(u); }catch(e){} res(0); }, 5000); v.src = u; }); }
 const mfile = Object.assign(document.createElement('input'), {type:'file', accept:'video/*', multiple:true, hidden:true}); document.body.appendChild(mfile);
 const wfile = Object.assign(document.createElement('input'), {type:'file', accept:'image/*', hidden:true}); document.body.appendChild(wfile);
 wfile.addEventListener('change', async () => { const f = wfile.files[0]; wfile.value = ''; const s = S(); if(!f || !s) return; try{ await IDB.put(s.id + ':mwmimg', {blob:f, name:f.name}); mst(s).wmImg = f.name; save(); render(); toast('Ton logo est ajouté ✓'); }catch(e){ toast('Impossible d\'enregistrer le logo.', true); } });
@@ -1830,11 +1830,12 @@ function overlayAt(c, W, H, s, m, i, n, t, len, words){ const k = Math.max(0, Ma
 const loadLib = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('bibliothèque introuvable')); document.head.appendChild(sc); });
 async function libsReady(){ if(!window.MP4Box) await loadLib('x/mp4box.js'); if(!window.Mp4Muxer) await loadLib('x/mux.js'); }
 function mp4Desc(file, track){ const trak = file.getTrackById(track.id); for(const e of trak.mdia.minf.stbl.stsd.entries){ const box = e.avcC || e.hvcC || e.vpcC || e.av1C; if(box){ const st = new DataStream(undefined, 0, DataStream.BIG_ENDIAN); box.write(st); return new Uint8Array(st.buffer, 8); } } return undefined; }
-async function openClip(blob){ const file = MP4Box.createFile(); const info = await new Promise(async (res, rej) => { file.onError = e => rej(new Error('fichier illisible')); file.onReady = res; const buf = await blob.arrayBuffer(); buf.fileStart = 0; file.appendBuffer(buf); file.flush(); setTimeout(() => rej(new Error('format non pris en charge')), 4000); });
+async function openClip(blob){ let file = MP4Box.createFile(); const info = await new Promise(async (res, rej) => { file.onError = e => rej(new Error('fichier illisible')); file.onReady = res; let buf = await blob.arrayBuffer(); buf.fileStart = 0; file.appendBuffer(buf); buf = null; file.flush(); setTimeout(() => rej(new Error('format non pris en charge')), 8000); });
   const track = info.videoTracks[0]; if(!track) throw new Error('pas d\'image dans ce clip');
-  const samples = []; file.onSamples = (id, u, ss) => { for(const x of ss) samples.push(x); }; file.setExtractionOptions(track.id, null, {nbSamples: 1e9}); file.start(); file.flush();
+  const samples = []; file.onSamples = (id, u, ss) => { for(const x of ss) samples.push({is_sync: x.is_sync, cts: x.cts, duration: x.duration, timescale: x.timescale, data: x.data.slice ? x.data.slice() : new Uint8Array(x.data)}); }; file.setExtractionOptions(track.id, null, {nbSamples: 1e9}); file.start(); file.flush();
+  try{ file.stop(); }catch(e){} try{ file.releaseUsedSamples && file.releaseUsedSamples(track.id, samples.length); }catch(e){}
   if(!samples.length) throw new Error('clip vide');
-  const cfg = {codec: track.codec.startsWith('vp08') ? 'vp8' : track.codec, codedWidth: track.video.width, codedHeight: track.video.height, description: mp4Desc(file, track)};
+  const cfg = {codec: track.codec.startsWith('vp08') ? 'vp8' : track.codec, codedWidth: track.video.width, codedHeight: track.video.height, description: mp4Desc(file, track)}; file = null;
   const sup = await VideoDecoder.isConfigSupported(cfg).catch(() => ({supported:false})); if(!sup.supported) throw new Error('codec ' + track.codec + ' non pris en charge');
   const t0 = Math.min(...samples.slice(0, 30).map(x => x.cts)) / samples[0].timescale;
   let err = null, si = 0, done = false, flushing = false; const frames = [];
@@ -1844,9 +1845,18 @@ async function openClip(blob){ const file = MP4Box.createFile(); const info = aw
   const next = async () => { for(;;){ if(err) throw err; if(frames.length) return frames.shift(); if(done) return null; feed(); await new Promise(r => setTimeout(r, 0)); } };
   const close = () => { frames.forEach(f => f.close()); frames.length = 0; try{ dec.close(); }catch(e){} };
   return {next, close, t0}; }
-async function mixAudio(s, m, clips, plan, SR){ const n = Math.ceil((plan.total + 0.2) * SR); const dctx = new OfflineAudioContext(2, 1, SR);
+async function clipAudio(blob, dctx){ try{ return await dctx.decodeAudioData(await blob.arrayBuffer()); }catch(e){}
+  if(!window.AudioDecoder) return null; let file = MP4Box.createFile(); const info = await new Promise(async (res, rej) => { file.onError = () => rej(new Error('x')); file.onReady = res; let b = await blob.arrayBuffer(); b.fileStart = 0; file.appendBuffer(b); b = null; file.flush(); setTimeout(() => rej(new Error('x')), 8000); }).catch(() => null);
+  const tr = info && info.audioTracks[0]; if(!tr) return null; const ss = []; file.onSamples = (id, u, x) => { for(const y of x) ss.push({is_sync: y.is_sync, cts: y.cts, duration: y.duration, timescale: y.timescale, data: y.data.slice()}); }; file.setExtractionOptions(tr.id, null, {nbSamples: 1e9}); file.start(); file.flush();
+  let desc; try{ const e = file.getTrackById(tr.id).mdia.minf.stbl.stsd.entries[0]; const es = e.esds && e.esds.esd && e.esds.esd.descs && e.esds.esd.descs[0] && e.esds.esd.descs[0].descs && e.esds.esd.descs[0].descs[0]; if(es && es.data) desc = es.data; }catch(e){} file = null;
+  const ch = tr.audio.channel_count || 2, sr = tr.audio.sample_rate || 48000; const parts = []; let err = null;
+  const dec = new AudioDecoder({output: a => { const n = a.numberOfFrames, out = []; for(let c = 0; c < Math.min(2, a.numberOfChannels); c++){ const d = new Float32Array(n); a.copyTo(d, {planeIndex: c, format: 'f32-planar'}); out.push(d); } parts.push(out); a.close(); }, error: e => { err = e; }});
+  try{ dec.configure({codec: tr.codec, sampleRate: sr, numberOfChannels: ch, description: desc}); for(const x of ss) dec.decode(new EncodedAudioChunk({type: 'key', timestamp: Math.round(1e6 * x.cts / x.timescale), duration: Math.round(1e6 * x.duration / x.timescale), data: x.data})); await dec.flush(); dec.close(); }catch(e){ return null; }
+  if(err || !parts.length) return null; const len = parts.reduce((a, p) => a + p[0].length, 0); const ab = new AudioBuffer({length: len, numberOfChannels: 2, sampleRate: sr}); let off = 0;
+  for(const p of parts){ ab.copyToChannel(p[0], 0, off); ab.copyToChannel(p[1] || p[0], 1, off); off += p[0].length; } return ab; }
+async function mixAudio(s, m, clips, plan, SR, ui){ const n = Math.ceil((plan.total + 0.2) * SR); const dctx = new OfflineAudioContext(2, 1, SR);
   const voc = new OfflineAudioContext(2, n, SR); let t = 0; const starts = [];
-  for(let i = 0; i < clips.length; i++){ starts.push(t); try{ const ab = await dctx.decodeAudioData(await clips[i].blob.arrayBuffer()); const src = voc.createBufferSource(); src.buffer = ab; src.playbackRate.value = plan.sp[i]; src.connect(voc.destination); src.start(t, plan.adj[i].a); src.stop(t + plan.lens[i]); }catch(e){} t += plan.lens[i]; }
+  for(let i = 0; i < clips.length; i++){ starts.push(t); if(ui) ui('Préparation du son… clip ' + (i+1) + ' sur ' + clips.length, 0.01 + 0.09 * i / clips.length); try{ const ab = await clipAudio(clips[i].blob, dctx); if(!ab) throw 0; const src = voc.createBufferSource(); src.buffer = ab; src.playbackRate.value = plan.sp[i]; src.connect(voc.destination); src.start(t, plan.adj[i].a); src.stop(t + plan.lens[i]); }catch(e){} t += plan.lens[i]; }
   const vbuf = await voc.startRendering();
   const ctx = new OfflineAudioContext(2, n, SR); const vs = ctx.createBufferSource(); vs.buffer = vbuf; vs.connect(ctx.destination); vs.start(0);
   const fx = ctx.createGain(); fx.gain.value = 0.9; fx.connect(ctx.destination);
@@ -1859,19 +1869,20 @@ async function mixAudio(s, m, clips, plan, SR){ const n = Math.ceil((plan.total 
 async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder || !window.VideoDecoder || !window.AudioEncoder || !window.AudioData || !window.VideoFrame) return null;
   try{ await libsReady(); }catch(e){ return null; }
   const FPS = 30, hi = W * H > 1e6; let vcfg = null, vmux = null;
-  for(const [codec, mc] of [[hi ? 'avc1.640028' : 'avc1.4d401f', 'avc'], ['avc1.42001f', 'avc'], ['vp09.00.40.08', 'vp9']]){ const cfg = {codec, width: W, height: H, bitrate: hi ? 9e6 : 4.5e6, framerate: FPS}; if(mc === 'avc') cfg.avc = {format: 'avc'}; try{ if((await VideoEncoder.isConfigSupported(cfg)).supported){ vcfg = cfg; vmux = mc; break; } }catch(e){} }
+  for(const [codec, mc] of [[hi ? 'avc1.640028' : 'avc1.4d401f', 'avc'], ['avc1.42001f', 'avc'], ['vp09.00.40.08', 'vp9']]){ const cfg = {codec, width: W, height: H, bitrate: hi ? 6e6 : 3.5e6, framerate: FPS}; if(mc === 'avc') cfg.avc = {format: 'avc'}; try{ if((await VideoEncoder.isConfigSupported(cfg)).supported){ vcfg = cfg; vmux = mc; break; } }catch(e){} }
   if(!vcfg) return null; const SR = 48000; let acfg = null, amux = null;
   for(const [codec, mc] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]){ const cfg = {codec, sampleRate: SR, numberOfChannels: 2, bitrate: 160000}; try{ if((await AudioEncoder.isConfigSupported(cfg)).supported){ acfg = cfg; amux = mc; break; } }catch(e){} }
   if(!acfg) return null;
-  const opened = []; try{ for(const x of clips) opened.push(await openClip(x.blob)); opened.forEach(o => o.close()); }catch(e){ opened.forEach(o => { try{ o.close(); }catch(_){} }); return null; }
-  ui('Préparation du son…', 0.01); const mix = await mixAudio(s, m, clips, plan, SR);
+  ui('Vérification du premier clip…', 0.005); try{ const o = await openClip(clips[0].blob); o.close(); }catch(e){ return null; }
+  let mix = await mixAudio(s, m, clips, plan, SR, ui);
   const muxer = new Mp4Muxer.Muxer({target: new Mp4Muxer.ArrayBufferTarget(), video: {codec: vmux, width: W, height: H}, audio: {codec: amux, numberOfChannels: 2, sampleRate: SR}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'});
   let err = null; const venc = new VideoEncoder({output: (ch, md) => muxer.addVideoChunk(ch, md), error: e => { err = e; }}); venc.configure(vcfg);
   const aenc = new AudioEncoder({output: (ch, md) => muxer.addAudioChunk(ch, md), error: e => { err = e; }}); aenc.configure(acfg);
-  const A0 = mix.getChannelData(0), A1 = mix.getChannelData(1), AL = Math.min(mix.length, Math.ceil(plan.total * SR));
+  let A0 = mix.getChannelData(0), A1 = mix.getChannelData(1); const AL = Math.min(mix.length, Math.ceil(plan.total * SR));
   for(let i = 0; i < AL; i += 4096){ const nn = Math.min(4096, AL - i); const d = new Float32Array(nn * 2); d.set(A0.subarray(i, i + nn), 0); d.set(A1.subarray(i, i + nn), nn); const ad = new AudioData({format: 'f32-planar', sampleRate: SR, numberOfFrames: nn, numberOfChannels: 2, timestamp: Math.round(i / SR * 1e6), data: d}); aenc.encode(ad); ad.close(); if(aenc.encodeQueueSize > 30) await new Promise(r => setTimeout(r, 0)); }
+  A0 = A1 = null; mix = null; await aenc.flush();
   const cv = document.getElementById('mcanvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); let fi = 0; const totalF = Math.round(plan.total * FPS);
-  const emit = async () => { const fr = new VideoFrame(cv, {timestamp: Math.round(fi * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); venc.encode(fr, {keyFrame: fi % (FPS * 2) === 0}); fr.close(); fi++; if(err) throw err; while(venc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 1)); if(fi % 15 === 0){ ui('Montage en cours… ' + Math.round(fi / totalF * 100) + ' %', fi / totalF); await new Promise(r => setTimeout(r, 0)); } if(MREC && MREC.stop) throw new Error('stop'); };
+  const emit = async () => { const fr = new VideoFrame(cv, {timestamp: Math.round(fi * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); venc.encode(fr, {keyFrame: fi % (FPS * 2) === 0}); fr.close(); fi++; if(err) throw err; while(venc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 1)); if(fi % 15 === 0){ ui('Montage en cours… ' + Math.round(fi / totalF * 100) + ' %', 0.1 + 0.9 * fi / totalF); await new Promise(r => setTimeout(r, 0)); } if(MREC && MREC.stop) throw new Error('stop'); };
   const draw = f => { const vw = f.displayWidth, vh = f.displayHeight, r = Math.max(W / vw, H / vh), dw = vw * r, dh = vh * r; c.drawImage(f, (W - dw)/2, (H - dh)/2, dw, dh); };
   const dlg = m.sub ? planDialog(s) : {};
   for(let i = 0; i < clips.length; i++){ const o = await openClip(clips[i].blob); const {a} = plan.adj[i], sp = plan.sp[i], len = plan.lens[i], nOut = Math.max(1, Math.round(len * FPS));
@@ -1927,7 +1938,7 @@ async function mRender(btn){ const s = S(); if(!s || MREC) return; const m = mst
   ui('Préparation…', 0);
   try{ await document.fonts.load('900 40px Montserrat'); await document.fonts.load('700 40px Poppins'); }catch(e){}
   if(m.wm === 'logo') await wmLoad(s);
-  const durs = []; for(const x of clips){ const d = await vidDur(x.blob); const tr = m.trim[x.c.k] || []; const a = Math.max(0, +tr[0] || 0), b = (tr[1] !== '' && tr[1] != null && +tr[1] > a) ? Math.min(+tr[1], d || +tr[1]) : (d || 6); durs.push({a, b}); }
+  const durs = []; let di = 0; for(const x of clips){ ui('Lecture des clips… ' + (++di) + ' sur ' + clips.length, 0); const d = await vidDur(x.blob); const tr = m.trim[x.c.k] || []; const a = Math.max(0, +tr[0] || 0), b = (tr[1] !== '' && tr[1] != null && +tr[1] > a) ? Math.min(+tr[1], d || +tr[1]) : (d || 6); durs.push({a, b}); }
   const plan = fitPlan(s, m, clips, durs); MREC = {stop:false}; const t0 = performance.now(); let out = null, mode = 'rapide';
   try{ out = await fastRender(s, m, clips, plan, W, H, ui); }catch(e){ if(e.message !== 'stop') console.warn('rapide', e); out = null; }
   if(!out && !MREC.stop){ mode = 'temps réel'; try{ out = await realtimeRender(s, m, clips, plan, W, H, ui); }catch(e){ toast('Montage interrompu : ' + e.message, true); out = null; } }
