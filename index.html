@@ -2072,11 +2072,15 @@ async function openClip(blob){ let file = MP4Box.createFile(); const info = awai
   const cfg = {codec: track.codec.startsWith('vp08') ? 'vp8' : track.codec, codedWidth: track.video.width, codedHeight: track.video.height, description: mp4Desc(file, track)}; file = null;
   const sup = await VideoDecoder.isConfigSupported(cfg).catch(() => ({supported:false})); if(!sup.supported) throw new Error('codec ' + track.codec + ' non pris en charge');
   const t0 = Math.min(...samples.slice(0, 30).map(x => x.cts)) / samples[0].timescale;
-  let err = null, si = 0, done = false, flushing = false; const frames = [];
-  const dec = new VideoDecoder({output: f => frames.push(f), error: e => { err = e; }}); dec.configure(cfg);
+  let err = null, si = 0, done = false, flushing = false, lastTs = -1, skip = -1, tries = 0, gen = 0; const frames = []; let dec = null;
+  const mkDec = () => { const g = ++gen; dec = new VideoDecoder({output: f => { if(g !== gen || f.timestamp <= skip){ f.close(); return; } frames.push(f); }, error: e => { if(g === gen) err = e; }}); dec.configure(cfg); };
+  mkDec();
   const feed = () => { while(si < samples.length && dec.decodeQueueSize < 4 && frames.length < 6){ const x = samples[si++]; dec.decode(new EncodedVideoChunk({type: x.is_sync ? 'key' : 'delta', timestamp: Math.round(1e6 * x.cts / x.timescale), duration: Math.round(1e6 * x.duration / x.timescale), data: x.data})); }
-    if(si >= samples.length && !flushing){ flushing = true; dec.flush().then(() => { done = true; }, e => { err = e; }); } };
-  const next = async () => { for(;;){ if(err) throw err; if(frames.length) return frames.shift(); if(done) return null; feed(); await new Promise(r => setTimeout(r, 0)); } };
+    if(si >= samples.length && !flushing){ flushing = true; const g = gen; dec.flush().then(() => { if(g === gen) done = true; }, e => { if(g === gen) err = e; }); } };
+  /* le décodeur du téléphone lâche parfois : on le relance depuis l'image clé précédente, sans rien perdre */
+  const revive = async () => { tries++; frames.forEach(f => f.close()); frames.length = 0; try{ dec.close(); }catch(e){} err = null; flushing = false; done = false; await new Promise(r => setTimeout(r, 120 * tries));
+    const us = x => 1e6 * x.cts / x.timescale; let k = 0; for(let i = 0; i < samples.length; i++){ if(samples[i].is_sync && us(samples[i]) <= lastTs + 1) k = i; } si = k; skip = lastTs; mkDec(); };
+  const next = async () => { for(;;){ if(err){ if(tries < 3) await revive(); else throw err; } if(frames.length){ const f = frames.shift(); lastTs = f.timestamp; return f; } if(done) return null; feed(); await new Promise(r => setTimeout(r, 0)); } };
   const close = () => { frames.forEach(f => f.close()); frames.length = 0; try{ dec.close(); }catch(e){} };
   return {next, close, t0}; }
 
