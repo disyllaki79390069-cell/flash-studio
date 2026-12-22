@@ -659,7 +659,7 @@ let CREF = null, cT = 0, cBusy = false, cAgain = false;
 function cloudSave(){ if(!CREF || !hasAccess()) return; clearTimeout(cT); cT = setTimeout(async () => { if(cBusy){ cAgain = true; return; } cBusy = true; try{ const r = await accCall({token: accTok(), op:'save', json: JSON.stringify(DB), at: DB.at || Date.now()}); if(r && r.ok && r.json) adoptCloud(r.json); }catch(e){} cBusy = false; if(cAgain){ cAgain = false; cloudSave(); } }, 1200); }
 /* fusion locale + en ligne : aucune série n'est perdue, la version la plus récente de chaque série gagne */
 function mergeDB(inc, prev){ const del = [...new Set([...(prev?.del||[]), ...(inc?.del||[])].map(String))].slice(-300); const map = new Map(); const tm = s => Number(s?.mt ?? s?.created ?? 0) || 0; for(const s of (prev?.series||[])) if(s?.id) map.set(String(s.id), s); for(const s of (inc?.series||[])){ if(!s?.id) continue; const o = map.get(String(s.id)); if(!o || tm(s) >= tm(o)) map.set(String(s.id), s); } const order = [...(inc?.series||[]), ...(prev?.series||[])].map(s => String(s?.id ?? '')).filter((x,i,a) => x && a.indexOf(x) === i); return {...(prev||{}), ...inc, series: order.filter(x => !del.includes(x)).map(x => map.get(x)).filter(Boolean), del, cur: inc?.cur ?? prev?.cur ?? null}; }
-function adoptCloud(txt){ try{ const x = JSON.parse(txt); if(!x || !Array.isArray(x.series)) return; const m = mergeDB(DB, x); const before = JSON.stringify(DB.series); const keep = DB.cur; DB = m; if(keep && DB.series.some(s => s.id === keep)) DB.cur = keep; else if(DB.cur && !DB.series.some(s => s.id === DB.cur)) DB.cur = null; try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){} if(JSON.stringify(DB.series) !== before && typeof render === 'function'){ const a = document.activeElement; if(!(a && /INPUT|TEXTAREA/.test(a.tagName))) render(); } }catch(e){} }
+function adoptCloud(txt){ try{ const x = JSON.parse(txt); if(!x || !Array.isArray(x.series)) return; const loc = new Map(DB.series.map(z => [String(z.id), z])); const m = mergeDB(DB, x); for(const z of m.series){ const o = loc.get(String(z.id)); if(o && o !== z && o.mont && Array.isArray(o.mont.clips)){ z.mont = z.mont || {}; z.mont.clips = o.mont.clips; } } const before = JSON.stringify(DB.series); const keep = DB.cur; DB = m; if(keep && DB.series.some(s => s.id === keep)) DB.cur = keep; else if(DB.cur && !DB.series.some(s => s.id === DB.cur)) DB.cur = null; try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){} if(JSON.stringify(DB.series) !== before && typeof render === 'function'){ const a = document.activeElement; if(!(a && /INPUT|TEXTAREA/.test(a.tagName))) render(); } }catch(e){} }
 async function cloudInit(){ await null; try{
   if(!hasAccess()) return;
   const r = await accCall({token: accTok(), op:'load'}); if(!r || !r.ok) return;
@@ -1702,9 +1702,11 @@ function planDialog(s){ const map = {}; let L = (s.splans && s.splans.length) ? 
 async function mAutoFill(s, force){ const m = mst(s); if(m.clips.length && !force) return false;
   const ks = (await IDB.op('readonly', st => st.getAllKeys()).catch(() => [])) || [];
   const vs = ks.map(String).filter(k => k.startsWith(s.id + ':v')).map(k => ({k, n: +k.split(':v')[1]})).filter(x => x.n).sort((a,b) => a.n - b.n);
-  if(!vs.length) return false;
+  const orph = force ? [] : ks.map(String).filter(k => k.startsWith(s.id + ':m') && !/:m(final|final_prev|music|wmimg)$/.test(k));
+  if(!vs.length && !orph.length) return false;
   const keep = force ? m.clips.filter(c => !/:v\d+$/.test(c.k)) : [];
-  m.clips = [...vs.map(x => ({k:x.k, name:'Plan ' + x.n, n:x.n})), ...keep]; save(); return true; }
+  const back = []; for(const k of orph){ try{ const v = await IDB.get(k); if(v && v.blob) back.push({k, name: v.name || 'clip', n: clipNum(v.name || ''), hook: isHook(v.name || '')}); }catch(e){} }
+  const all = [...vs.map(x => ({k:x.k, name:'Plan ' + x.n, n:x.n})), ...back, ...keep]; if(!all.length) return false; m.clips = all.every(c => c.n || c.hook) ? clipSort(all) : all; save(); if(back.length) toast(back.length + ' clip(s) retrouvé(s) sur cet appareil ✓'); return true; }
 function montHTML(s){ const m = mst(s); const el = !!FX;
   const head = blk('Comment tu montes ton épisode ?', 'Tu peux changer à tout moment.', chs([['studio','Le studio monte ma vidéo','Tes clips bout à bout, transitions, musique, bruitages, sous-titres, filigrane et carton de fin. Tu télécharges la vidéo finie.'],['capcut','Je monte dans CapCut','Tu montes toi-même, plan par plan, avec ma méthode.']], m.mode, 'mmode'));
   if(m.mode === 'capcut') return head + (FX ? FX.montage(s) : basicMontage(s));
@@ -1780,8 +1782,9 @@ const mfile = Object.assign(document.createElement('input'), {type:'file', accep
 const wfile = Object.assign(document.createElement('input'), {type:'file', accept:'image/*', hidden:true}); document.body.appendChild(wfile);
 wfile.addEventListener('change', async () => { const f = wfile.files[0]; wfile.value = ''; const s = S(); if(!f || !s) return; try{ await IDB.put(s.id + ':mwmimg', {blob:f, name:f.name}); mst(s).wmImg = f.name; save(); render(); toast('Ton logo est ajouté ✓'); }catch(e){ toast('Impossible d\'enregistrer le logo.', true); } });
 const afile = Object.assign(document.createElement('input'), {type:'file', accept:'audio/*', hidden:true}); document.body.appendChild(afile);
-async function mAdd(files){ const s = S(); if(!s) return; const m = mst(s); files = [...files].filter(f => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name)); if(!files.length) return toast('Choisis des fichiers vidéo.', true);
-  try{ let fi = 0; for(const f of files){ fi++; if(files.length > 2) toast('Ajout des clips… ' + fi + ' sur ' + files.length); const k = s.id + ':m' + uid(); await IDB.put(k, {blob:f, name:f.name}); m.clips.push({k, name:f.name, n: clipNum(f.name), hook: isHook(f.name)}); }
+async function mAdd(files){ const s0 = S(); if(!s0) return; const sid = s0.id; files = [...files].filter(f => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name)); if(!files.length) return toast('Choisis des fichiers vidéo.', true);
+  try{ let fi = 0; const add = []; for(const f of files){ fi++; if(files.length > 2) toast('Ajout des clips… ' + fi + ' sur ' + files.length); const k = sid + ':m' + uid(); await IDB.put(k, {blob:f, name:f.name}); add.push({k, name:f.name, n: clipNum(f.name), hook: isHook(f.name)}); }
+    const s = DB.series.find(x => x.id === sid) || s0; const m = mst(s); m.clips.push(...add);
     if(m.clips.every(c => c.n || c.hook)) m.clips = clipSort(m.clips); else if(m.clips.some(c => c.hook)) m.clips = [...m.clips.filter(c => c.hook), ...m.clips.filter(c => !c.hook)]; save(); render(); toast(files.length > 1 ? files.length + ' clips ajoutés ✓' : 'Clip ajouté ✓');
   }catch(e){ toast('Impossible d\'enregistrer les clips sur cet appareil (mémoire pleine ?).', true); } }
 mfile.addEventListener('change', () => { const f = [...mfile.files]; mfile.value = ''; mAdd(f); });
