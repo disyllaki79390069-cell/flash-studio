@@ -926,8 +926,8 @@ async function addClipsTo(s, files){ files = [...files].filter(f => /^video\//.t
   for(const f of files){ const k = s.id + ':m' + uid(); await IDB.put(k, {blob: f, name: f.name}); add.push({k, name: f.name, n: clipNum(f.name), hook: isHook(f.name)}); }
   const m = mst(s); m.clips.push(...add); if(m.clips.every(c => c.n || c.hook)) m.clips = clipSort(m.clips); save(); return add.length; }
 function atMont(kind){ const s = projFor(kind, true); VIEW = ''; openSeries(s.id); }
-function atMediaHTML(tab){ AT.imgs = AT.imgs || {}; const L = AT.imgs[tab] || []; const s = projFor(tab); const clips = s ? (mst(s).clips || []) : [];
-  return blk('Tes images et tes vidéos', 'Ramène ici tout ce que tu génères (ChatGPT, Nano Banana, Grok, Flow…). Tout reste dans le studio, et tes vidéos se rangent toutes seules dans ton montage.', `<div class="cta" style="flex-wrap:wrap;gap:10px"><button type="button" class="btn gl sm" data-atadd="img" data-tab="${tab}">+ Ajouter mes images</button><button type="button" class="btn gl sm" data-atadd="vid" data-tab="${tab}">+ Ajouter mes vidéos</button>${clips.length ? `<button type="button" class="btn gd sm" data-atmont="${tab}">Ouvrir le montage (${clips.length} vidéo${clips.length > 1 ? 's' : ''}) ${ARROW}</button>` : ''}</div>
+function atMediaHTML(tab, titre){ AT.imgs = AT.imgs || {}; const L = AT.imgs[tab] || []; const s = projFor(tab); const clips = s ? (mst(s).clips || []) : [];
+  return blk(titre || 'Tes images, tes vidéos et le montage', 'Ramène ici tout ce que tu génères (ChatGPT, Nano Banana, Grok, Flow…). Tout reste dans le studio. Tes vidéos se rangent toutes seules dans ton montage : sous-titres géants mot par mot, zooms, textes animés, musique et carton de fin.', `<div class="cta" style="flex-wrap:wrap;gap:10px"><button type="button" class="btn gl sm" data-atadd="img" data-tab="${tab}">+ Ajouter mes images</button><button type="button" class="btn gl sm" data-atadd="vid" data-tab="${tab}">+ Ajouter mes vidéos</button><button type="button" class="btn gd sm" data-atmont="${tab}">${clips.length ? `Monter mes ${clips.length} vidéo${clips.length > 1 ? 's' : ''}` : 'Ouvrir le montage'} ${ARROW}</button></div>
   ${L.length ? `<p class="sub" style="margin:14px 0 8px"><b>Images (${L.length})</b></p><div class="atmg">${L.map(x => `<div class="atmi" data-mk="${x.k}"><button type="button" class="atmx" data-atdel="${x.k}" data-tab="${tab}" title="Retirer">×</button></div>`).join('')}</div>` : ''}
   ${clips.length ? `<p class="sub" style="margin:14px 0 8px"><b>Vidéos dans le montage (${clips.length})</b> · nomme tes fichiers plan1, plan2… pour qu'elles se rangent dans l'ordre.</p><div class="atmg">${clips.map(c => `<div class="atmi atv" data-vk="${c.k}"></div>`).join('')}</div>` : ''}`); }
 async function atShowMedia(){ for(const el of document.querySelectorAll('.atmi[data-mk]')){ if(el.dataset.done) continue; el.dataset.done = 1; try{ const v = await IDB.get(el.dataset.mk); if(v && v.blob){ const u = URL.createObjectURL(v.blob); el.insertAdjacentHTML('afterbegin', `<a href="${u}" download="${esc(v.name || 'image.png')}"><img src="${u}" alt=""></a>`); } }catch(e){} }
@@ -975,8 +975,7 @@ function atBody(){
       + blk('5. Ses 12 premières photos', 'Dans la même conversation Claude : il écrit 12 prompts de sa vraie vie, prêts à coller avec le portrait joint.', prompt('in4','04','12 photos de sa vie','Claude, puis ' + imgLab(a), PA.influ4(a)) + atGen('in4','txt'))
       + atContHTML('influ', 'Ce que ton influenceur va raconter')
       + blk('6. Ses vidéos face caméra', 'Ton influenceur parle à son public en regardant la caméra, avec des gestes et une voix naturels.', prompt('in5','05','10 vidéos face caméra','Claude, puis ' + vidLab(a), PA.influ5(a)) + atGen('in5','txt') + atVidHTML() + tip('Pour la voix, garde le même accent dans toutes les vidéos et fais des répliques courtes : c\'est ce qui rend ton personnage crédible.'))
-      + blk('7. Monter ses vidéos', 'Dépose ses clips : le studio monte comme les vrais influenceurs. Sous-titres géants mot par mot, zooms, textes animés, musique et carton « Abonne-toi ».', `<div class="cta"><button type="button" class="btn gd" data-atmont="influ">Monter une vidéo ${ARROW}</button></div>`)
-      + atMediaHTML('influ')
+      + atMediaHTML('influ', '7. Ses images, ses vidéos et le montage')
       + blk('8. Lancement et marques', 'Son calendrier de 30 jours, son kit média et le message pour démarcher les commerces.', prompt('in6','06','Lancement sur 30 jours','Claude', PA.influ6(a)) + atGen('in6','txt'))
       + tip('Active l\'étiquette « Contenu généré par IA » sur chaque publication, et ne copie jamais le visage ou le nom d\'une vraie personne : c\'est interdit et ton compte peut être supprimé.', true);
   }
@@ -990,8 +989,7 @@ function atBody(){
       + blk('2. Le script plan par plan', 'Hook, problème, produit, preuve, offre : la structure des pubs qui vendent.', prompt('ug1','01','Script de la pub','Claude', PA.ugc1(ux)) + atGen('ug1','txt'))
       + blk('3. Les images de départ', 'Joins une vraie photo du produit : il reste identique, logo et couleurs compris.', prompt('ug2','02','Images de chaque plan','Claude, puis ' + imgLab(u), PA.ugc2(ux)) + atGen('ug2','txt') + tip('Prends le produit en photo toi-même, à la lumière du jour, sur un fond simple. C\'est la meilleure garantie d\'un produit fidèle dans la pub.'))
       + blk('4. Les vidéos', 'Chaque plan devient une vidéo verticale qui parle à la caméra.', prompt('ug3','03','Vidéos de chaque plan','Claude, puis ' + vidLab(u), PA.ugc3(ux)) + atGen('ug3','txt'))
-      + blk('5. Monter ta pub', 'Dépose tes clips : le studio fait un montage de pro. Sous-titres géants, zooms, titre du hook, prix animé et carton de fin avec le contact du commerce.', `<div class="cta"><button type="button" class="btn gd" data-atmont="ugc">Monter ma pub ${ARROW}</button></div>`)
-      + atMediaHTML('ugc')
+      + atMediaHTML('ugc', '5. Tes images, tes vidéos et le montage')
       + blk('6. Vendre ta pub', 'Le message pour démarcher, ce que tu livres, et comment répondre aux objections. Ton prix, c\'est toi qui le fixes.', prompt('ug4','04','Démarcher le commerce','Claude', PA.ugc4(ux)) + atGen('ug4','txt'))
       + tip('Ne promets jamais un résultat que le produit ne donne pas : ta réputation vaut plus qu\'une commande.', true);
   }
@@ -1003,8 +1001,7 @@ function atBody(){
       + blk('2. Le script de l\'épisode', 'Claude écrit la conversation en segments de 8 secondes : qui parle, la réplique, le plan et la réaction de l\'autre.', prompt('pc1','01','Script en segments','Claude', M.p1(px)) + atGen('pc1','txt'))
       + blk('3. Les images du plateau', pc.mien ? 'Joins le portrait de ton influenceur : tu obtiens le plan large et les gros plans, avec le même décor.' : 'Le plan large et les gros plans, avec exactement le même décor.', prompt('pc2','02','Plateau du podcast', imgLab(pc) + (pc.mien ? ' · joins le portrait' : ''), M.p2(px)) + atGen('pc2','img'))
       + blk('4. Les vidéos de chaque segment', 'Dans la même conversation Claude : un prompt vidéo par segment. Celui qui écoute garde la bouche fermée et réagit naturellement.', prompt('pc3','03','Vidéos des segments','Claude, puis ' + vidLab(pc), M.p3(px)) + atGen('pc3','txt'))
-      + atMediaHTML('podcast')
-      + blk('5. Le montage', 'Dépose tes vidéos ci-dessus (nommées plan1, plan2…) : elles se rangent toutes seules. Le studio ajoute les sous-titres, les zooms et le carton de fin.', `<div class="cta"><button type="button" class="btn gd" data-atmont="podcast">Ouvrir le montage ${ARROW}</button></div>`)
+      + atMediaHTML('podcast', '5. Tes images, tes vidéos et le montage')
       + blk('6. La publication', 'Titres, description, extraits à découper.', prompt('pc4','04','Titres et publication','Claude', M.p4(px)) + atGen('pc4','txt'))
       + tip('Le podcast à deux est le format le plus crédible : alterne gros plans et plans larges, et garde des réactions de celui qui écoute (sourire, hochement de tête). C\'est ce qui donne l\'impression d\'une vraie émission.');
   }
