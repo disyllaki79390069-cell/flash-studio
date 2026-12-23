@@ -1209,6 +1209,7 @@ function eduViewer(html){ let ov = document.getElementById('eduov'); if(ov) ov.r
   ov.querySelector('#educlose').onclick = () => { ov.remove(); window.__eduFrame = null; atRefresh(); }; }
 async function eduOpen(html){ html = String(html || '').trim(); if(!/<html|<canvas|<script/i.test(html)) return toast('Ce n\'est pas le code d\'une page : copie tout le code de l\'artifact (de <!DOCTYPE html> à </html>).', true);
   if(!/MOTEUR FLASH/.test(html)) toast('Attention : cette page n\'utilise pas le moteur Flash, l\'export direct risque de ne pas marcher.', true);
+  try{ const E = (PA.motion || {}).engine || ''; const pick = h => { const k = h.indexOf('MOTEUR FLASH'); if(k < 0) return null; const a = h.lastIndexOf('<script', k), b = h.indexOf('</scr' + 'ipt>', k); return a >= 0 && b > k ? [a, b + 9] : null; }; const pe = pick(E), ph = pick(html); if(pe && ph) html = html.slice(0, ph[0]) + E.slice(pe[0], pe[1]) + html.slice(ph[1]); }catch(e){}
   try{ await IDB.put('atedu:page', {html, at: Date.now()}); }catch(e){} eduViewer(html); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-edupage]'); if(!b) return;
   if(b.dataset.edupage === 'file'){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.html,.htm,text/html,text/plain'; inp.onchange = async () => { const f = inp.files && inp.files[0]; if(f) eduOpen(await f.text()); }; inp.click(); return; }
