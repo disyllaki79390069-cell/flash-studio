@@ -32,6 +32,13 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--y);outline-offset:3px;border-radius:10px}
 ::selection{background:var(--y);color:#111}
 /* animations toujours actives, même si Windows coupe les effets d'animation (choix de Sidiki) */
+.atg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}@media(max-width:520px){.atg{grid-template-columns:1fr}}
+.atc{all:unset;cursor:pointer;display:block;border-radius:18px;overflow:hidden;background:#15151a;border:1px solid rgba(255,255,255,.08);transition:transform .25s,box-shadow .25s}.atc:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 0 1px rgba(245,184,0,.35)}
+.atb{position:relative;aspect-ratio:16/9;overflow:hidden;display:flex;align-items:flex-end}.atb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.atb:has(img)::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.78) 100%)}.atx{z-index:2}
+.atb::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 85% 20%,rgba(245,184,0,.22),transparent 60%);pointer-events:none}
+.atx{position:relative;z-index:2;padding:18px 20px;display:flex;flex-direction:column;gap:4px}.atx .ati{font-size:22px;color:#F5B800;margin-bottom:6px}.atx b{font:900 clamp(26px,4.2vw,40px)/.95 Montserrat,Arial;letter-spacing:-.01em;color:#fff;text-transform:uppercase;text-shadow:0 4px 18px rgba(0,0,0,.5)}.atx i{font-style:normal;color:#F5B800;font:700 13px Poppins,Arial;letter-spacing:.02em}
+.atm{padding:14px 18px 16px;background:#f4f5f7}.atm b{display:block;font:700 13px Poppins,Arial;letter-spacing:.04em;color:#334;text-transform:uppercase}.atp{height:4px;border-radius:4px;background:#dfe3ea;margin:10px 0 8px;overflow:hidden}.atp span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#F5B800,#ff9500)}.atm small{color:#778;font:500 12px Poppins,Arial}
+.atb-h{border-radius:18px;margin-bottom:18px}
 </style>
 </head>
 <body>
@@ -912,7 +919,7 @@ document.addEventListener('change', e => { const el = e.target.closest && e.targ
 /* ===================== ATELIERS : INFLUENCEUR IA · PUB UGC ===================== */
 const ATK = 'flash.ateliers';
 let AT = (() => { try{ return JSON.parse(localStorage.getItem(ATK) || '{}') || {}; }catch(e){ return {}; } })();
-AT.tab = AT.tab || 'influ'; AT.influ = AT.influ || {}; AT.ugc = AT.ugc || {}; AT.aff = AT.aff || {}; AT.motion = AT.motion || {};
+AT.tab = AT.tab || ''; AT.influ = AT.influ || {}; AT.ugc = AT.ugc || {}; AT.aff = AT.aff || {}; AT.motion = AT.motion || {};
 function saveAT(){ try{ localStorage.setItem(ATK, JSON.stringify(AT)); }catch(e){} }
 function atIn(g, k, lab, ph){ return `<label class="fl"><span>${lab}</span><input class="in" data-at="${g}.${k}" value="${esc(AT[g][k] || '')}" placeholder="${esc(ph || '')}"></label>`; }
 function atSel(g, k, lab, opts){ const v = AT[g][k] || opts[0][0]; return `<label class="fl"><span>${lab}</span><select class="in" data-at="${g}.${k}">${opts.map(([a,b]) => `<option value="${a}" ${v===a?'selected':''}>${b}</option>`).join('')}</select></label>`; }
@@ -1009,12 +1016,21 @@ document.addEventListener('click', async e => { const b = e.target.closest && e.
     else { sp.textContent = 'Dessin en cours…'; const refs = await atRefs(id); const blob = await imgGen(PT[id], refs, id === 'in3' ? '16:9' : '3:4'); await IDB.put('at:' + id, {blob, name: id, at: Date.now()}); toast('Image prête ✓'); atShowImgs(); } }
   catch(err){ toast(err.message || 'Erreur', true); }
   finally{ ATBUSY[id] = false; b.disabled = false; sp.textContent = lab; } });
-function ateliers(){ if(AT.tab === 'aff' && !(PA.aff && PA.aff.on)) AT.tab = 'influ';
-  const T = [['influ','Influenceur IA','Crée un personnage ultra-réaliste qui publie, parle à la caméra et travaille avec des marques.'],['ugc','Pub UGC','Fais des pubs vidéo réalistes pour les commerces, et vends-les.'],['motion','Flash Motion Design','Des vidéos animées de pro pour les entreprises, étape par étape.'],['defis','Défi de la semaine','Un nouveau défi chaque lundi pour progresser et te faire remarquer.'], ...(PA.aff && PA.aff.on ? [['aff','Gagner en recommandant','Une commission sur chaque formation vendue avec ton lien.']] : [])];
-  app.innerHTML = `<div class="anim" style="max-width:980px;margin:0 auto"><div class="sp-head"><span class="big">✦</span><div><h2>Ateliers</h2><p>Choisis ton atelier.</p></div></div>
-  <section class="glass blk"><div class="choices">${T.map(([k,b,d]) => `<button type="button" class="ch ${AT.tab===k?'on':''}" data-attab="${k}"><b>${b}</b><span>${d}</span></button>`).join('')}</div></section>
-  <div id="atBody">${atBody()}</div></div>`; atShowImgs();
+const ATCARDS = [
+  {k:'influ', t:'INFLUENCEUR IA', sub:'Crée ton influenceur ultra-réaliste', meta:'8 étapes · photos, vidéos, marques', g:'linear-gradient(135deg,#1a1208 0%,#3a2608 55%,#0b0b0b 100%)', ic:'✦'},
+  {k:'ugc', t:'PUB UGC', sub:'Des pubs qui vendent pour les marques', meta:'6 étapes · script, images, montage', g:'linear-gradient(135deg,#0b0b0b 0%,#2b1a05 50%,#4a2e06 100%)', ic:'▶'},
+  {k:'motion', t:'FLASH MOTION DESIGN', sub:'Des vidéos animées de pro', meta:'9 étapes · skill, voix, rendu', g:'linear-gradient(135deg,#07070A 0%,#13213f 55%,#0b0b0b 100%)', ic:'◆'},
+  {k:'defis', t:'DÉFI DE LA SEMAINE', sub:'Un nouveau défi chaque lundi', meta:'#FlashDefi · @flash.stories38', g:'linear-gradient(135deg,#0b0b0b 0%,#3d0d0d 55%,#1a0505 100%)', ic:'★'},
+  {k:'aff', t:'GAGNER EN RECOMMANDANT', sub:'Une commission sur chaque vente', meta:'Ton lien · ta commission', g:'linear-gradient(135deg,#0b0b0b 0%,#0d3320 55%,#06140c 100%)', ic:'€', aff:1}];
+function atCard(c){ return `<button type="button" class="atc" data-attab="${c.k}"><div class="atb" style="background:${c.g}"><img src="m/at/${c.k}.jpg" alt="" loading="lazy" onerror="this.remove()"><div class="atx"><span class="ati">${c.ic}</span><b>${c.t}</b><i>${c.sub}</i></div></div><div class="atm"><b>${c.t}</b><div class="atp"><span></span></div><small>${c.meta}</small></div></button>`; }
+function ateliers(){ if(AT.tab === 'aff' && !(PA.aff && PA.aff.on)) AT.tab = '';
+  if(!AT.tab || !['influ','ugc','motion','defis','aff'].includes(AT.tab)){ AT.tab = '';
+    app.innerHTML = `<div class="anim" style="max-width:1100px;margin:0 auto"><div class="sp-head"><span class="big">✦</span><div><h2>Ateliers</h2><p>Choisis ton atelier.</p></div></div><div class="atg">${ATCARDS.filter(c => !c.aff || (PA.aff && PA.aff.on)).map(atCard).join('')}</div></div>`; return; }
+  const c = ATCARDS.find(x => x.k === AT.tab);
+  app.innerHTML = `<div class="anim" style="max-width:980px;margin:0 auto"><button type="button" class="btn gl sm" data-attab="" style="margin:4px 0 14px">← Tous les ateliers</button><div class="atb atb-h" style="background:${c.g}"><img src="m/at/${c.k}.jpg" alt="" onerror="this.remove()"><div class="atx"><span class="ati">${c.ic}</span><b>${c.t}</b><i>${c.sub}</i></div></div>
+  <div id="atBody">${atBody()}</div></div>`; atShowImgs(); window.scrollTo({top: 0});
 }
+
 let ATT = null;
 function atRefresh(){ const b = document.getElementById('atBody'); if(!b) return; const y = window.scrollY; const f = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.at; b.innerHTML = atBody(); atShowImgs(); if(f){ const el = b.querySelector(`[data-at="${f}"]`); if(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')){ el.focus({preventScroll:true}); const n = el.value.length; try{ el.setSelectionRange(n, n); }catch(e){} } } window.scrollTo({top:y}); }
 document.addEventListener('input', e => { const el = e.target.closest && e.target.closest('[data-at]'); if(!el) return; const [g,k] = el.dataset.at.split('.'); AT[g][k] = el.value; saveAT(); clearTimeout(ATT); ATT = setTimeout(atRefresh, el.tagName === 'SELECT' ? 0 : 500); });
@@ -1679,7 +1695,7 @@ document.addEventListener('click', async e => {
   const s = S();
   if(b.dataset.prog){ const [k,v] = b.dataset.prog.split(':'); DB.prog = DB.prog || {}; DB.prog[k] = (DB.prog[k] == +v) ? +v-1 : +v; save(); const eb = document.getElementById('espbox'); if(eb) eb.innerHTML = espHTML(); return; }
   if(b.dataset.nextp && s) return nextPart(s);
-  if(b.dataset.ateliers){ VIEW = 'ateliers'; DB.cur = null; save(); render(); window.scrollTo({top:0}); return; }
+  if(b.dataset.ateliers){ VIEW = 'ateliers'; AT.tab = ''; DB.cur = null; save(); render(); window.scrollTo({top:0}); return; }
   if(b.dataset.comptes){ VIEW = 'comptes'; DB.cur = null; save(); render(); window.scrollTo({top:0}); return; }
   if(b.dataset.ktest) return testKey(b.dataset.ktest, b);
   if(b.dataset.krm){ delete KEYS[b.dataset.krm]; if(KEYS.img === b.dataset.krm) delete KEYS.img; saveKeys(); toast('Clé retirée.'); return comptes(); }
