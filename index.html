@@ -897,7 +897,7 @@ document.addEventListener('change', e => { const el = e.target.closest && e.targ
 /* ===================== ATELIERS : INFLUENCEUR IA · PUB UGC ===================== */
 const ATK = 'flash.ateliers';
 let AT = (() => { try{ return JSON.parse(localStorage.getItem(ATK) || '{}') || {}; }catch(e){ return {}; } })();
-AT.tab = AT.tab || 'influ'; AT.influ = AT.influ || {}; AT.ugc = AT.ugc || {};
+AT.tab = AT.tab || 'influ'; AT.influ = AT.influ || {}; AT.ugc = AT.ugc || {}; AT.aff = AT.aff || {};
 function saveAT(){ try{ localStorage.setItem(ATK, JSON.stringify(AT)); }catch(e){} }
 function atIn(g, k, lab, ph){ return `<label class="fl"><span>${lab}</span><input class="in" data-at="${g}.${k}" value="${esc(AT[g][k] || '')}" placeholder="${esc(ph || '')}"></label>`; }
 function atSel(g, k, lab, opts){ const v = AT[g][k] || opts[0][0]; return `<label class="fl"><span>${lab}</span><select class="in" data-at="${g}.${k}">${opts.map(([a,b]) => `<option value="${a}" ${v===a?'selected':''}>${b}</option>`).join('')}</select></label>`; }
@@ -928,6 +928,13 @@ function atBody(){
       + blk('6. Vendre ta pub', 'Le message pour démarcher, ce que tu livres, et comment répondre aux objections. Ton prix, c\'est toi qui le fixes.', prompt('ug4','04','Démarcher le commerce','Claude', PA.ugc4(ux)))
       + tip('Ne promets jamais un résultat que le produit ne donne pas : ta réputation vaut plus qu\'une commande.', true);
   }
+  if(AT.tab === 'aff' && PA.aff){ const A = PA.aff; AT.aff = AT.aff || {};
+    return `<section class="glass spot blk"><span class="tag" style="display:inline-block;margin-bottom:10px">PROGRAMME D'AFFILIATION</span><h3 style="font-size:clamp(24px,4vw,34px)">${esc(A.com)} pour chaque formation vendue avec ton lien</h3><p style="font-size:16px;line-height:1.65;margin:10px 0 0">Tu recommandes la formation ${esc(A.produit)}, vendue ${esc(A.prix)}. Chaque achat fait avec ton lien te rapporte ${esc(A.taux)} du prix, soit ${esc(A.com)}. Chariow suit chaque vente et te paie directement.</p></section>`
+      + blk('Comment avoir ton lien', 'Trois minutes, une seule fois.', `<ol style="margin:0;padding-left:20px;line-height:1.9;color:var(--mut)"><li>Sur Chariow, ouvre ton espace affilié (crée-le si tu n'en as pas encore).</li><li>Va dans <b style="color:#fff">Catalogue</b> et cherche « Flash Academy ».</li><li>Touche <b style="color:#fff">Générer un lien d'affiliation</b>. Ton lien est dans <b style="color:#fff">Mes liens</b> : copie-le dans ta bio TikTok.</li><li>Tes ventes, tes clics et tes commissions sont dans <b style="color:#fff">Ventes</b> et <b style="color:#fff">Revenus</b>.</li></ol>`)
+      + blk('Tes vidéos de recommandation', 'Claude t\'écrit 10 idées de vidéos, tes messages WhatsApp et ta bio, adaptés à ton compte.', `<div class="fields" style="margin-bottom:12px"><label class="fl"><span>Ton compte en une phrase</span><input class="in" data-at="aff.moi" value="${esc(AT.aff.moi || '')}" placeholder="Ex. compte de mini-séries, 3 000 abonnés, Bamako"></label></div>` + prompt('af1','01','Recommander la formation','Claude', PA.affPrompt(AT.aff)))
+      + tip('La recommandation qui vend le mieux, c\'est ta propre réussite : montre tes séries, tes coulisses et ce que le studio t\'a fait gagner en temps. Les gens achètent à quelqu\'un en qui ils ont confiance.')
+      + tip('Ne promets jamais d\'argent ni de vues à quelqu\'un : chacun obtient des résultats selon son travail. Un client déçu te coûte plus qu\'une vente.', true);
+  }
   if(AT.tab === 'defis'){
     const now = new Date(), d0 = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())), dn = d0.getUTCDay() || 7; d0.setUTCDate(d0.getUTCDate() + 4 - dn);
     const wk = Math.ceil((((d0 - Date.UTC(d0.getUTCFullYear(), 0, 1)) / 864e5) + 1) / 7), id = d0.getUTCFullYear() + '-' + wk;
@@ -939,8 +946,8 @@ function atBody(){
   }
   return '';
 }
-function ateliers(){
-  const T = [['influ','Influenceur IA','Crée un personnage ultra-réaliste qui publie, parle à la caméra et travaille avec des marques.'],['ugc','Pub UGC','Fais des pubs vidéo réalistes pour les commerces, et vends-les.'],['defis','Défi de la semaine','Un nouveau défi chaque lundi pour progresser et te faire remarquer.']];
+function ateliers(){ if(AT.tab === 'aff' && !(PA.aff && PA.aff.on)) AT.tab = 'influ';
+  const T = [['influ','Influenceur IA','Crée un personnage ultra-réaliste qui publie, parle à la caméra et travaille avec des marques.'],['ugc','Pub UGC','Fais des pubs vidéo réalistes pour les commerces, et vends-les.'],['defis','Défi de la semaine','Un nouveau défi chaque lundi pour progresser et te faire remarquer.'], ...(PA.aff && PA.aff.on ? [['aff','Gagner en recommandant','Une commission sur chaque formation vendue avec ton lien.']] : [])];
   app.innerHTML = `<div class="anim" style="max-width:980px;margin:0 auto"><div class="sp-head"><span class="big">✦</span><div><h2>Ateliers</h2><p>De nouvelles façons de créer avec l'IA, avec la même exigence : tout doit avoir l'air vrai.</p></div></div>
   <section class="glass blk"><div class="choices">${T.map(([k,b,d]) => `<button type="button" class="ch ${AT.tab===k?'on':''}" data-attab="${k}"><b>${b}</b><span>${d}</span></button>`).join('')}</div></section>
   <div id="atBody">${atBody()}</div></div>`;
