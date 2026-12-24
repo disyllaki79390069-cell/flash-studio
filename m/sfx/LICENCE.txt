@@ -1,0 +1,3 @@
+Bruitages du studio : rendus avec earshot (Leon Lin, licence MIT, https://github.com/Leonxlnx/earshot),
+kit « launch ». Selon sa licence, tout son rendu appartient à qui l'a rendu : libre pour tout usage,
+commercial compris, sans mention obligatoire. Les sons appris viennent d'enregistrements du domaine public (CC0).
