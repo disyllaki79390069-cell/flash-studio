@@ -1314,8 +1314,10 @@ function ateliers(){ if(AT.tab === 'aff' && !(PA.aff && PA.aff.on)) AT.tab = '';
 }
 
 let ATT = null;
+function atSoft(){ const b = document.getElementById('atBody'); if(!b) return; let html; try{ html = atBody(); }catch(e){ return; } const tp = document.createElement('div'); tp.innerHTML = html; const nw = tp.querySelectorAll('[id^="p_"]'); let miss = false; nw.forEach(n => { const o = document.getElementById(n.id); if(!o){ miss = true; return; } if(o.innerHTML !== n.innerHTML) o.innerHTML = n.innerHTML; }); if(miss || b.querySelectorAll('[id^="p_"]').length !== nw.length) ATSOFTDIRTY = true; }
+let ATSOFTDIRTY = false; document.addEventListener('focusout', e => { if(!ATSOFTDIRTY) return; const t = e.target; if(!(t && t.closest && t.closest('[data-at]'))) return; setTimeout(() => { const a = document.activeElement; if(a && a.closest && a.closest('[data-at]') && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return; ATSOFTDIRTY = false; atRefresh(); }, 50); });
 function atRefresh(){ const b = document.getElementById('atBody'); if(!b) return; const y = window.scrollY; const f = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.at; b.innerHTML = atBody(); atShowImgs(); atShowMedia(); atShowSlots(); if(f){ const el = b.querySelector(`[data-at="${f}"]`); if(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')){ el.focus({preventScroll:true}); const n = el.value.length; try{ el.setSelectionRange(n, n); }catch(e){} } } window.scrollTo({top:y}); }
-document.addEventListener('input', e => { const el = e.target.closest && e.target.closest('[data-at]'); if(!el) return; const [g,k] = el.dataset.at.split('.'); AT[g][k] = el.value; saveAT(); clearTimeout(ATT); ATT = setTimeout(atRefresh, el.tagName === 'SELECT' ? 0 : 500); });
+document.addEventListener('input', e => { const el = e.target.closest && e.target.closest('[data-at]'); if(!el) return; const [g,k] = el.dataset.at.split('.'); AT[g][k] = el.value; saveAT(); clearTimeout(ATT); ATT = setTimeout(el.tagName === 'SELECT' ? atRefresh : atSoft, el.tagName === 'SELECT' ? 0 : 400); });
 document.addEventListener('change', e => { const el = e.target.closest && e.target.closest('select[data-at]'); if(!el) return; const [g,k] = el.dataset.at.split('.'); AT[g][k] = el.value; saveAT(); clearTimeout(ATT); atRefresh(); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-atmont]'); if(!b) return; atMont(b.dataset.atmont); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-atdone]'); if(!b) return; AT.done = AT.done || {}; AT.done[b.dataset.atdone] = !AT.done[b.dataset.atdone]; saveAT(); atRefresh(); if(AT.done[b.dataset.atdone]) toast('Bravo, défi relevé ✓'); });
@@ -2173,8 +2175,8 @@ document.addEventListener('click', async e => {
 });
 app.addEventListener('input', e => {
   const s = S(); if(!s) return; const t = e.target;
-  if(t.dataset.k){ s[t.dataset.k] = t.value; t.classList.remove('miss'); save(); refresh(); }
-  if(t.dataset.char){ const [i,f] = t.dataset.char.split(':'); s.chars[+i][f] = t.value; if(f==='n'){ const av = t.parentElement.querySelector('.av'); if(av) av.textContent = (t.value.trim()[0]||'?').toUpperCase(); } save(); refresh(); }
+  if(t.dataset.k){ s[t.dataset.k] = t.value; t.classList.remove('miss'); save(); clearTimeout(window.__rf); window.__rf = setTimeout(refresh, 300); }
+  if(t.dataset.char){ const [i,f] = t.dataset.char.split(':'); s.chars[+i][f] = t.value; if(f==='n'){ const av = t.parentElement.querySelector('.av'); if(av) av.textContent = (t.value.trim()[0]||'?').toUpperCase(); } save(); clearTimeout(window.__rf); window.__rf = setTimeout(refresh, 300); }
   if(t.dataset.note){ s.notes[t.dataset.note] = t.value; save(); }
 });
 app.addEventListener('change', e => {
@@ -2911,7 +2913,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('butt
   if(d.mstop){ if(MREC){ MREC.stop = true; const l = app.querySelector('.mprog em'); if(l) l.textContent = 'Arrêt en cours…'; b.disabled = true; } return; }
 });
 app.addEventListener('input', e => { const s = S(); if(!s) return; const t = e.target, d = t.dataset;
-  if(d.cbf){ const [i,f] = d.cbf.split(':'); if(!Array.isArray(s.cbF)) s.cbF = []; s.cbF[+i] = s.cbF[+i] || {}; s.cbF[+i][f] = t.value; save(); refresh(); return; }
+  if(d.cbf){ const [i,f] = d.cbf.split(':'); if(!Array.isArray(s.cbF)) s.cbF = []; s.cbF[+i] = s.cbF[+i] || {}; s.cbF[+i][f] = t.value; save(); clearTimeout(window.__rf); window.__rf = setTimeout(refresh, 300); return; }
   if(!s.mont) return; const m = mst(s);
   if(d.mcard !== undefined){ if(!m.cards) m.cards = {}; m.cards[d.mcard] = t.value; save(); return; }
   if(d.mset){ m[d.mset] = t.value; save(); if(d.mset === 'speed' || d.mset === 'fitS') fitInfo(s); return; }
