@@ -53,6 +53,9 @@ a{color:inherit}
 .atchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 14px}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}.slot{background:#141419;border:1px dashed rgba(255,255,255,.18);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px}.slot.on{border-style:solid;border-color:rgba(245,184,0,.45)}.sth{aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#0c0c10;display:flex;align-items:center;justify-content:center;font-size:24px;opacity:.9}.sv .sth{aspect-ratio:9/16}.sth img,.sth video{width:100%;height:100%;object-fit:cover}.slot b{font:700 12px Poppins,Arial;color:#fff}.slot small{font:500 11px/1.35 Poppins,Arial;color:#99a;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.slot .btn{padding:6px 10px!important;font-size:12px!important}
 .edslot{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.03);font-size:14px}
+.pr.cpd,.pcard.cpd{box-shadow:inset 3px 0 0 #22D3EE}
+[data-copy].cpd:not(.ok){border-color:rgba(34,211,238,.55)!important}
+[data-copy].cpd:not(.ok)::after{content:' ✓';color:#22D3EE;font-weight:800}
 </style>
 </head>
 <body>
@@ -1830,10 +1833,19 @@ async function doCopy(id, b){
     const span = b.querySelector('span'); const old = span ? span.textContent : '';
     b.classList.add('ok'); if(span) span.textContent = 'Copié ✓';
     setTimeout(()=>{ b.classList.remove('ok'); if(span) span.textContent = old; }, 1800);
-    burst(b); toast('Prompt copié. Colle-le dans ton outil.');
+    burst(b); toast('Prompt copié. Colle-le dans ton outil.'); cpSave(id); markCopied();
   } else toast('La copie automatique a échoué : sélectionne le texte.', true);
 }
 
+
+/* ---------- prompts déjà copiés (repère visuel persistant) ---------- */
+const cpHash = t => { let h = 0; t = String(t || ''); for(let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return String(h); };
+function cpGet(){ try{ return JSON.parse(localStorage.getItem('flash.cp') || '{}'); }catch(e){ return {}; } }
+function cpSave(id){ try{ const m = cpGet(); m[id] = cpHash(PT[id]); const k = Object.keys(m); if(k.length > 600) delete m[k[0]]; localStorage.setItem('flash.cp', JSON.stringify(m)); }catch(e){} }
+let cpT = 0; function markCopied(){ const m = cpGet(); let n = 0, tot = 0;
+  document.querySelectorAll('[data-copy]').forEach(b => { const id = b.dataset.copy, on = !!(PT[id] && m[id] === cpHash(PT[id])); b.classList.toggle('cpd', on); const box = b.closest('.pr,.pcard'); if(box) box.classList.toggle('cpd', on); if(/^vp\d/.test(id)){ tot++; if(on) n++; } });
+  const vc = document.getElementById('vcount'); if(vc){ if(!vc.dataset.base) vc.dataset.base = vc.textContent; const nt = vc.dataset.base + (tot ? ' · ' + n + '/' + tot + ' prompt' + (tot > 1 ? 's' : '') + ' copié' + (n > 1 ? 's' : '') : ''); if(vc.textContent !== nt) vc.textContent = nt; } }
+new MutationObserver(() => { clearTimeout(cpT); cpT = setTimeout(markCopied, 120); }).observe(document.body, {childList: true, subtree: true});
 /* ---------- toast, fenêtres ---------- */
 function toast(t, bad){ const el = $('#toast'); $('#toastT').textContent = t; el.querySelector('i').textContent = bad ? '!' : '✓'; el.querySelector('i').style.background = bad ? 'var(--bad)' : 'var(--ok)'; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(()=>el.classList.remove('show'), 2600); }
 const modal = $('#modal'), mbox = $('#mbox');
