@@ -1,0 +1,8 @@
+Outils de détourage intégrés au studio (fonctionnent dans le navigateur, aucune donnée envoyée) :
+
+- ONNX Runtime Web 1.20.1 — © Microsoft Corporation — licence MIT
+  https://github.com/microsoft/onnxruntime/blob/main/LICENSE
+- isnet.onnx : modèle IS-Net « general use » (DIS, Xuebin Qin et al.) — licence Apache-2.0
+  https://github.com/xuebinqin/DIS — version quantifiée int8
+- human.onnx : modèle U²-Net « human segmentation » (Xuebin Qin et al.) — licence Apache-2.0
+  https://github.com/xuebinqin/U-2-Net — version quantifiée int8
