@@ -2985,7 +2985,7 @@ async function fastRender(s, m, clips, plan, W, H, ui){ if(!window.VideoEncoder 
   if(m.end){ const nE = Math.round(+m.endS * FPS); for(let k = 0; k < nE; k++){ drawEnd(c, W, H, s, m, k / nE); if(m.wm === 'logo') drawLogo(c, W, H, m); else drawWm(c, W, H, m); await emit(); } }
   await venc.flush(); await aenc.flush(); if(err) throw err; muxer.finalize(); venc.close(); aenc.close();
   return {blob: new Blob([muxer.target.buffer], {type: 'video/mp4'}), ext: 'mp4', codec: vmux}; }
-async function realtimeRender(s, m, clips, plan, W, H, ui){ const mime = pickMime(); if(!mime || !HTMLCanvasElement.prototype.captureStream) throw new Error('Ton navigateur ne sait pas fabriquer une vidéo : utilise Chrome, Edge ou Safari à jour, ou monte dans CapCut.');
+async function realtimeRender(s, m, clips, plan, W, H, ui){ const mime = pickMime(); if(!mime || !HTMLCanvasElement.prototype.captureStream) throw new Error('Ton navigateur ne sait pas fabriquer une vidéo : mets ton navigateur à jour (ou utilise Chrome sur ordinateur), ou monte dans CapCut.');
   const cv = document.getElementById('mcanvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); const hi = W * H > 1e6;
   const ac = RTAC || new (window.AudioContext || window.webkitAudioContext)(); RTAC = null; try{ await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 1500))]); }catch(e){} const dest = ac.createMediaStreamDestination();
   const voice = ac.createGain(); voice.connect(dest); const an = ac.createAnalyser(); an.fftSize = 1024; voice.connect(an); const abuf = new Float32Array(an.fftSize);
