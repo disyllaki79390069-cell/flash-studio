@@ -1,0 +1,2 @@
+trois.js : three.js, licence MIT, © 2010-2026 three.js authors.
+Polices (Google Fonts) : Anton, Bebas Neue, Unbounded, Syne, Bricolage Grotesque, Archivo Black, Playfair Display, Cormorant Garamond, Bodoni Moda, DM Serif Display, Great Vibes, Allura, Caveat Brush, Barlow Condensed, Montserrat, Newsreader, Plus Jakarta Sans : licence SIL Open Font License 1.1.

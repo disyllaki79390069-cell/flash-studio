@@ -2,3 +2,5 @@ Musiques de la bibliothèque FreePD (Kevin MacLeod et artistes associés), dédi
 sous licence CC0 1.0 Universal : https://creativecommons.org/publicdomain/zero/1.0/
 Copie récupérée depuis le miroir public de FreePD (freepd.com fermé en 2025).
 Raccourcies à 2 min 30 au maximum et normalisées pour Flash Studio. Liste : index.json
+
+Ajout du 25/12/2026 (même source, CC0) : groove_1 à 4, fete_1 à 5, saveur_1 et 2, romance_4 et 5, elegant_1 et 2, energie_1 et 2, depuis la copie publique de FreePD.
