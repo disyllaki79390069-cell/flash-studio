@@ -6,3 +6,4 @@ Outils de détourage intégrés au studio (fonctionnent dans le navigateur, aucu
   https://github.com/xuebinqin/DIS — version quantifiée int8
 - human.onnx : modèle U²-Net « human segmentation » (Xuebin Qin et al.) — licence Apache-2.0
   https://github.com/xuebinqin/U-2-Net — version quantifiée int8
+migan.onnx : MI-GAN (Picsart AI Research), export ONNX par Andranik Sargsyan, licence MIT.
