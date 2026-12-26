@@ -9,3 +9,4 @@ Outils de détourage intégrés au studio (fonctionnent dans le navigateur, aucu
 migan.onnx : MI-GAN (Picsart AI Research), export ONNX par Andranik Sargsyan, licence MIT.
 perso.onnx : RF-DETR Seg Small (Roboflow), licence Apache 2.0, poids réduits en 8 bits.
 visage.onnx : YuNet (OpenCV Zoo), licence MIT, Copyright (c) 2020 Shiqi Yu.
+tete.onnx : MediaPipe Selfie Multiclass (Google), licence Apache 2.0.
