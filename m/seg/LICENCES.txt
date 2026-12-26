@@ -7,3 +7,4 @@ Outils de détourage intégrés au studio (fonctionnent dans le navigateur, aucu
 - human.onnx : modèle U²-Net « human segmentation » (Xuebin Qin et al.) — licence Apache-2.0
   https://github.com/xuebinqin/U-2-Net — version quantifiée int8
 migan.onnx : MI-GAN (Picsart AI Research), export ONNX par Andranik Sargsyan, licence MIT.
+perso.onnx : RF-DETR Seg Small (Roboflow), licence Apache 2.0, poids réduits en 8 bits.
